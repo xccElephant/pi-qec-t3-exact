@@ -1,0 +1,58 @@
+{
+  "title": "Exact Minimum Length of Three-Error-Correcting Permutation-Invariant Qubit Codes: n_min^PI(3) = 37",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-09",
+  "creators": [
+    {
+      "name": "Xiang, Chucheng",
+      "orcid": "0009-0000-3310-5528"
+    }
+  ],
+  "description": "Preprint, zero-float exact rational certificates for all block lengths n = 1..37, pure-Python standard-library verifiers, and Lean 4.36.0 + leanchecker formalization proving that the exact minimum physical block length of a fully permutation-invariant quantum error-correcting code encoding one logical qubit (K = 2) and correcting arbitrary errors on at most t = 3 qubits is n_min^PI(3) = 37. This resolves the t = 3 case of Conjecture 3.1 of Bond, Minar, Ozols, Safavi-Naini, and Visnevskyi (arXiv:2603.10981) and closes the entire previously open interval 13 <= n_min^PI(3) <= 43. Highlights: (1) Existence at n = 37 via an exact rational Banach contraction and Krawczyk interval-Newton certificate on the square 19x19 integer-coefficient Pollatsek-Ruskai system plus an exact Q-span proof over all 84 Pauli weight classes (w <= 6); (2) Nonexistence for n = 1..34 via the quantum Singleton bound (n <= 12), 20 exact rational SU(2) scalar Farkas LP certificates (n = 13..32), and 2 compact exact rational 3-copy SU(2) + PPT LDL^T certificates (n = 33, 34), together with a proof that n = 34 is the exact ceiling of 3-copy SU(2) + PPT; (3) Nonexistence at n = 35 and n = 36 via a square-root-free, SVD-free exact rational 4-copy (2,2) pure-state wedge^2(range(P)) + L <= 12 Knill-Laflamme + 2-vs-2 PPT Theta_34 SDP with exact integer L L^T + SDD dual certificates verified end-to-end in pure Python stdlib (valid for arbitrary complex and degenerate/impure rank-2 codes); and (4) a 141-file Lean 4.36.0 + Mathlib formalization proving 35 <= n_min^PI(3) <= 37 with zero sorry, zero native_decide, standard axioms only [propext, Classical.choice, Quot.sound], and independent leanchecker verification.",
+  "keywords": [
+    "permutation-invariant quantum codes",
+    "quantum error correction",
+    "Dicke states",
+    "Knill-Laflamme conditions",
+    "SU(2) representation theory",
+    "semidefinite programming",
+    "partial time reversal",
+    "exact rational certificates",
+    "Lean 4"
+  ],
+  "subjects": [
+    {
+      "term": "Quantum Physics (quant-ph)",
+      "identifier": "https://arxiv.org/list/quant-ph/recent",
+      "scheme": "url"
+    },
+    {
+      "term": "MSC 81P70: Quantum coding (general)",
+      "identifier": "https://zbmath.org/classification/?q=81P70",
+      "scheme": "url"
+    },
+    {
+      "term": "MSC 81P73: Fault-tolerant quantum computation",
+      "identifier": "https://zbmath.org/classification/?q=81P73",
+      "scheme": "url"
+    },
+    {
+      "term": "MSC 90C22: Semidefinite programming",
+      "identifier": "https://zbmath.org/classification/?q=90C22",
+      "scheme": "url"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "language": "eng",
+  "version": "1.0.0",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/xccElephant/pi-qec-t3-exact",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "notes": "AI-assisted coding and mathematical reasoning tools assisted with SDP engineering, certificate extraction, Lean 4 proof scripting, and manuscript preparation under human direction and review; all mathematical claims rest exclusively on complete proofs, zero-dependency pure-Python rational verifiers over Q and Z, and the leanchecker-verified Lean 4.36.0 formalization."
+}

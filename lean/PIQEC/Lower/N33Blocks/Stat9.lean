@@ -1,0 +1,68 @@
+import PIQEC.Lower.N33Blocks.DataS23Rp
+import PIQEC.Lower.N33Blocks.DataWUQ
+
+namespace PIQEC.Lower.N33
+open PIQEC.Lower PIQEC.Lower.ThreeCopy
+
+def czMult_19 : ℤ × ℤ × ℤ × ℤ × ℤ × ℤ := (597818597459956801205156801696218349136081087677071944674165330808251043035034981152457930704399892480000000000000000000000, 18639332153413113862918561524247025189232801497098695475200, 1087837218380254459588052483309568, 555462034704639462400, 19253550596663553871134655524038939319824547840000, 17511002257982503461912215720111761875)
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 16000000 in
+private lemma hStat_19_raw : checkStatBlockB 33 ⟨19, by omega⟩ y0Num roundDen 320729623003412238111223193283088461629013747046875 mzaDen DW DU 69324452055130671838081843200 99151064040871090243613996624295028174667364750749549475587992761548191997359247224115955792221050389921792000000000000000000000 czMult_19.1 czMult_19.2.1 czMult_19.2.2.1 czMult_19.2.2.2.1 czMult_19.2.2.2.2.1 czMult_19.2.2.2.2.2 (dNumAt 19 dNumRow9) mzaNum (rpNumAt 19 rpMat9) (fun a b => wNum a b ⟨19, by omega⟩) (fun a b => uNum a b ⟨19, by omega⟩) (matAt 19 sjMat9) = true := by decide
+lemma hStat_19 : checkStatBlockB 33 ⟨19, by omega⟩ y0Num roundDen (dDen ⟨19, by omega⟩) mzaDen DW DU (rpDen ⟨19, by omega⟩) (sjDen ⟨19, by omega⟩) czMult_19.1 czMult_19.2.1 czMult_19.2.2.1 czMult_19.2.2.2.1 czMult_19.2.2.2.2.1 czMult_19.2.2.2.2.2 (dNum ⟨19, by omega⟩) mzaNum (rpNum ⟨19, by omega⟩) (fun a b => wNum a b ⟨19, by omega⟩) (fun a b => uNum a b ⟨19, by omega⟩) (sjNum ⟨19, by omega⟩) = true := by
+  have h1 : dDen ⟨19, by omega⟩ = 320729623003412238111223193283088461629013747046875 := rfl
+  have h2 : dNum ⟨19, by omega⟩ = dNumAt 19 dNumRow9 := rfl
+  have h3 : rpDen ⟨19, by omega⟩ = 69324452055130671838081843200 := rfl
+  have h4 : rpNum ⟨19, by omega⟩ = rpNumAt 19 rpMat9 := rfl
+  have h5 : sjDen ⟨19, by omega⟩ = 99151064040871090243613996624295028174667364750749549475587992761548191997359247224115955792221050389921792000000000000000000000 := rfl
+  have h6 : sjNum ⟨19, by omega⟩ = matAt 19 sjMat9 := rfl
+  rw [h1, h2, h3, h4, h5, h6]; exact hStat_19_raw
+def czMult_39 : ℤ × ℤ × ℤ × ℤ × ℤ × ℤ := (442830416476150551744424386921280623959688673107910877035254520137725286103759143925520807695914854314702752131936000409600000000000000000000000, 24309398447882225475029469612996080453762405550524579237068800, 1418756217786434950518658856640315392, 89241159729983564878575, 14261948132077394157494456580502361806997639245695462614632287436800000, 12971166263084700547091830758747493570806581597658316800000)
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 16000000 in
+private lemma hStat_39_raw : checkStatBlockB 33 ⟨39, by omega⟩ y0Num roundDen 182164284083602586950726955858815230797969512119433656363962476640625 mzaDen DW DU 319627135622837803138594414177526138020036608000 79648519257245538376777936550389314939327713285166130366499945169489539384395130850865611715696539609078134235290030954956559719858176000000000000000000000 czMult_39.1 czMult_39.2.1 czMult_39.2.2.1 czMult_39.2.2.2.1 czMult_39.2.2.2.2.1 czMult_39.2.2.2.2.2 (dNumAt 39 dNumRow19) mzaNum (rpNumAt 39 rpMat19) (fun a b => wNum a b ⟨39, by omega⟩) (fun a b => uNum a b ⟨39, by omega⟩) (matAt 39 sjMat19) = true := by decide
+lemma hStat_39 : checkStatBlockB 33 ⟨39, by omega⟩ y0Num roundDen (dDen ⟨39, by omega⟩) mzaDen DW DU (rpDen ⟨39, by omega⟩) (sjDen ⟨39, by omega⟩) czMult_39.1 czMult_39.2.1 czMult_39.2.2.1 czMult_39.2.2.2.1 czMult_39.2.2.2.2.1 czMult_39.2.2.2.2.2 (dNum ⟨39, by omega⟩) mzaNum (rpNum ⟨39, by omega⟩) (fun a b => wNum a b ⟨39, by omega⟩) (fun a b => uNum a b ⟨39, by omega⟩) (sjNum ⟨39, by omega⟩) = true := by
+  have h1 : dDen ⟨39, by omega⟩ = 182164284083602586950726955858815230797969512119433656363962476640625 := rfl
+  have h2 : dNum ⟨39, by omega⟩ = dNumAt 39 dNumRow19 := rfl
+  have h3 : rpDen ⟨39, by omega⟩ = 319627135622837803138594414177526138020036608000 := rfl
+  have h4 : rpNum ⟨39, by omega⟩ = rpNumAt 39 rpMat19 := rfl
+  have h5 : sjDen ⟨39, by omega⟩ = 79648519257245538376777936550389314939327713285166130366499945169489539384395130850865611715696539609078134235290030954956559719858176000000000000000000000 := rfl
+  have h6 : sjNum ⟨39, by omega⟩ = matAt 39 sjMat19 := rfl
+  rw [h1, h2, h3, h4, h5, h6]; exact hStat_39_raw
+def czMult_59 : ℤ × ℤ × ℤ × ℤ × ℤ × ℤ := (731648566559152722003957360458647033431622093616638920918659114477392234382695339422341352624735034685407918817280000000000000000000000, 226477983739745430146839923237336704637629733273600, 13217811551831768405377024, 23394034576256811631529164800, 23563724439279552022825350776064948011397910027586230026240000, 21431082531562016831981373594376189440843436411875)
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 16000000 in
+private lemma hStat_59_raw : checkStatBlockB 33 ⟨59, by omega⟩ y0Num roundDen 32305505130243399559756438219093046924503569309029828627008055617921875 mzaDen DW DU 2014507105430626563214239439257600 8058526381276508228772509042618904615406213848092495227151399321005054091388737144339921846559652851902799308390400000000000000000000 czMult_59.1 czMult_59.2.1 czMult_59.2.2.1 czMult_59.2.2.2.1 czMult_59.2.2.2.2.1 czMult_59.2.2.2.2.2 (dNumAt 59 dNumRow29) mzaNum (rpNumAt 59 rpMat29) (fun a b => wNum a b ⟨59, by omega⟩) (fun a b => uNum a b ⟨59, by omega⟩) (matAt 59 sjMat29) = true := by decide
+lemma hStat_59 : checkStatBlockB 33 ⟨59, by omega⟩ y0Num roundDen (dDen ⟨59, by omega⟩) mzaDen DW DU (rpDen ⟨59, by omega⟩) (sjDen ⟨59, by omega⟩) czMult_59.1 czMult_59.2.1 czMult_59.2.2.1 czMult_59.2.2.2.1 czMult_59.2.2.2.2.1 czMult_59.2.2.2.2.2 (dNum ⟨59, by omega⟩) mzaNum (rpNum ⟨59, by omega⟩) (fun a b => wNum a b ⟨59, by omega⟩) (fun a b => uNum a b ⟨59, by omega⟩) (sjNum ⟨59, by omega⟩) = true := by
+  have h1 : dDen ⟨59, by omega⟩ = 32305505130243399559756438219093046924503569309029828627008055617921875 := rfl
+  have h2 : dNum ⟨59, by omega⟩ = dNumAt 59 dNumRow29 := rfl
+  have h3 : rpDen ⟨59, by omega⟩ = 2014507105430626563214239439257600 := rfl
+  have h4 : rpNum ⟨59, by omega⟩ = rpNumAt 59 rpMat29 := rfl
+  have h5 : sjDen ⟨59, by omega⟩ = 8058526381276508228772509042618904615406213848092495227151399321005054091388737144339921846559652851902799308390400000000000000000000 := rfl
+  have h6 : sjNum ⟨59, by omega⟩ = matAt 59 sjMat29 := rfl
+  rw [h1, h2, h3, h4, h5, h6]; exact hStat_59_raw
+def czMult_79 : ℤ × ℤ × ℤ × ℤ × ℤ × ℤ := (391454994791015496118056487796011251407331800084769805884521547844594889905345092302203608693370283328798720000000000000000000000, 16218607472360272444521229104176406762326537011200, 946557778654258222071808, 35247533682190815190492097229619200, 12607333697125945880940173733307659676871986784501760000, 11466303201019350927654317032017988528306875)
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 16000000 in
+private lemma hStat_79_raw : checkStatBlockB 33 ⟨79, by omega⟩ y0Num roundDen 241361655406071412662506849173211030259089978279051374254740765625 mzaDen DW DU 715359764504370585600 1660441845709658356299494571612880167341299523714611136702076980784206745730722972853390817624064000000000000000000 czMult_79.1 czMult_79.2.1 czMult_79.2.2.1 czMult_79.2.2.2.1 czMult_79.2.2.2.2.1 czMult_79.2.2.2.2.2 (dNumAt 79 dNumRow39) mzaNum (rpNumAt 79 rpMat39) (fun a b => wNum a b ⟨79, by omega⟩) (fun a b => uNum a b ⟨79, by omega⟩) (matAt 79 sjMat39) = true := by decide
+lemma hStat_79 : checkStatBlockB 33 ⟨79, by omega⟩ y0Num roundDen (dDen ⟨79, by omega⟩) mzaDen DW DU (rpDen ⟨79, by omega⟩) (sjDen ⟨79, by omega⟩) czMult_79.1 czMult_79.2.1 czMult_79.2.2.1 czMult_79.2.2.2.1 czMult_79.2.2.2.2.1 czMult_79.2.2.2.2.2 (dNum ⟨79, by omega⟩) mzaNum (rpNum ⟨79, by omega⟩) (fun a b => wNum a b ⟨79, by omega⟩) (fun a b => uNum a b ⟨79, by omega⟩) (sjNum ⟨79, by omega⟩) = true := by
+  have h1 : dDen ⟨79, by omega⟩ = 241361655406071412662506849173211030259089978279051374254740765625 := rfl
+  have h2 : dNum ⟨79, by omega⟩ = dNumAt 79 dNumRow39 := rfl
+  have h3 : rpDen ⟨79, by omega⟩ = 715359764504370585600 := rfl
+  have h4 : rpNum ⟨79, by omega⟩ = rpNumAt 79 rpMat39 := rfl
+  have h5 : sjDen ⟨79, by omega⟩ = 1660441845709658356299494571612880167341299523714611136702076980784206745730722972853390817624064000000000000000000 := rfl
+  have h6 : sjNum ⟨79, by omega⟩ = matAt 79 sjMat39 := rfl
+  rw [h1, h2, h3, h4, h5, h6]; exact hStat_79_raw
+def czMult_99 : ℤ × ℤ × ℤ × ℤ × ℤ × ℤ := (576415287136272827092054713945160595035520568419848885741828610615666429997295864166523863040000000000000000000, 647006850581594176528388127073421953497904132915200, 37760909393997147477639168, 37128456500759665646701821127441776640, 18564228250379832823350910563720888320, 16884067236223775419922195)
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 16000000 in
+private lemma hStat_99_raw : checkStatBlockB 33 ⟨99, by omega⟩ y0Num roundDen 8908951839043641906358319421911038406507361375 mzaDen DW DU 1 1204318376035674085129558844185939093767717811366669278964459438080000000000000000 czMult_99.1 czMult_99.2.1 czMult_99.2.2.1 czMult_99.2.2.2.1 czMult_99.2.2.2.2.1 czMult_99.2.2.2.2.2 (dNumAt 99 dNumRow49) mzaNum (rpNumAt 99 rpMat49) (fun a b => wNum a b ⟨99, by omega⟩) (fun a b => uNum a b ⟨99, by omega⟩) (matAt 99 sjMat49) = true := by decide
+lemma hStat_99 : checkStatBlockB 33 ⟨99, by omega⟩ y0Num roundDen (dDen ⟨99, by omega⟩) mzaDen DW DU (rpDen ⟨99, by omega⟩) (sjDen ⟨99, by omega⟩) czMult_99.1 czMult_99.2.1 czMult_99.2.2.1 czMult_99.2.2.2.1 czMult_99.2.2.2.2.1 czMult_99.2.2.2.2.2 (dNum ⟨99, by omega⟩) mzaNum (rpNum ⟨99, by omega⟩) (fun a b => wNum a b ⟨99, by omega⟩) (fun a b => uNum a b ⟨99, by omega⟩) (sjNum ⟨99, by omega⟩) = true := by
+  have h1 : dDen ⟨99, by omega⟩ = 8908951839043641906358319421911038406507361375 := rfl
+  have h2 : dNum ⟨99, by omega⟩ = dNumAt 99 dNumRow49 := rfl
+  have h3 : rpDen ⟨99, by omega⟩ = 1 := rfl
+  have h4 : rpNum ⟨99, by omega⟩ = rpNumAt 99 rpMat49 := rfl
+  have h5 : sjDen ⟨99, by omega⟩ = 1204318376035674085129558844185939093767717811366669278964459438080000000000000000 := rfl
+  have h6 : sjNum ⟨99, by omega⟩ = matAt 99 sjMat49 := rfl
+  rw [h1, h2, h3, h4, h5, h6]; exact hStat_99_raw
+
+end PIQEC.Lower.N33

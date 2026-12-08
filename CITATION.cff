@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use these exact rational certificates, pure-Python verifiers, or Lean 4 formalization, please cite this work as below."
+type: software
+title: "Exact Minimum Length of Three-Error-Correcting Permutation-Invariant Qubit Codes: n_min^PI(3) = 37"
+version: 1.0.0
+date-released: 2026-12-09
+license: MIT
+repository-code: "https://github.com/xccElephant/pi-qec-t3-exact"
+authors:
+  - family-names: Xiang
+    given-names: Chucheng
+    email: xcc2020@mail.ustc.edu.cn
+    orcid: "https://orcid.org/0009-0000-3310-5528"
+keywords:
+  - permutation-invariant quantum codes
+  - quantum error correction
+  - Dicke states
+  - Knill-Laflamme conditions
+  - semidefinite programming
+  - exact rational certificates
+  - Lean 4

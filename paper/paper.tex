@@ -1,0 +1,554 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[top=0.95in,bottom=0.95in,left=1in,right=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Exact Minimum Length of Three-Error-Correcting Permutation-Invariant Qubit Codes (n = 37)},
+  pdfauthor={Chucheng Xiang}
+]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\cond}{\operatorname{cond}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\SU}{\mathrm{SU}}
+\newcommand{\bra}[1]{\langle #1 |}
+\newcommand{\ket}[1]{| #1 \rangle}
+\newcommand{\braket}[2]{\langle #1 | #2 \rangle}
+\newcommand{\ketbra}[2]{| #1 \rangle\langle #2 |}
+\newcommand{\nmin}{n_{\min}^{\mathrm{PI}}}
+\newcommand{\sixj}[6]{\begin{Bmatrix} #1 & #2 & #3 \\ #4 & #5 & #6 \end{Bmatrix}}
+\newcommand{\ninej}[9]{\begin{Bmatrix} #1 & #2 & #3 \\ #4 & #5 & #6 \\ #7 & #8 & #9 \end{Bmatrix}}
+
+\title{\bfseries Exact Minimum Length of Three-Error-Correcting\\ Permutation-Invariant Qubit Codes: $\nmin(3) = 37$}
+
+\author{Chucheng Xiang\thanks{Email: \texttt{xcc2020@mail.ustc.edu.cn}. ORCID: \href{https://orcid.org/0009-0000-3310-5528}{\texttt{0009-0000-3310-5528}}. Companion repository with exact rational certificates, zero-dependency pure-Python verifiers, and Lean~4.36.0 formalization: \url{https://github.com/xccElephant/pi-qec-t3-exact}.}}
+
+\date{December 9, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine the exact minimum physical block length of a fully permutation-invariant quantum error-correcting code encoding one logical qubit ($K=2$) and correcting arbitrary errors on at most $t=3$ qubits:
+\[
+\nmin(3) = 37.
+\]
+This resolves the $t=3$ case of Conjecture~3.1 of Bond, Min\'a\v{r}, Ozols, Safavi-Naini, and Visnevskyi (\texttt{arXiv:2603.10981}), which predicts $\nmin(t) = 3t^2+3t+1$, and closes the entire previously open interval $13 \le \nmin(3) \le 43$ between the quantum Singleton bound ($n \ge 13$) and the explicit $43$-qubit construction of Aydin, Alekseyev, and Barg (2024).
+
+Our proof is completely free of floating-point trust across all $37$ block lengths and handles arbitrary complex Dicke amplitudes, both parities of $n$, and degenerate (impure) codes:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Existence at $n=37$ ($\nmin(3) \le 37$):} Within the real Pollatsek--Ruskai ansatz, a square-root-free rescaling yields a square $19 \times 19$ integer-coefficient quadratic system whose solution we certify in exact rational arithmetic via both quadratic Banach contraction and Krawczyk interval-Newton enclosures (compact $24/16$-bit dyadic certificate, $2.2\,\mathrm{KB}$ compressed), coupled with an exact $\Q$-span proof showing that all $84$ Pauli weight classes of weight $\le 6$ lie in the $\Q$-span of the $18$ certified quadratic equations.
+  \item \textbf{Nonexistence for $n = 1,\dots,34$ ($\nmin(3) \ge 35$):} Lengths $1 \le n \le 12$ are excluded by the quantum Singleton bound; lengths $13 \le n \le 32$ by $20$ exact rational $\SU(2)$ scalar Farkas LP certificates; and lengths $n = 33, 34$ by compact exact rational $3$-copy $\SU(2)$ + PPT $LDL^T$ certificates enabled by an exact trace-preservation interior shift. We further prove that $n = 34$ is the tight ceiling of the $3$-copy $\SU(2)$ + PPT hierarchy: both $n = 35$ and $n = 36$ are strictly feasible in $3$-copy $\SU(2)$ + PPT and simultaneously satisfy all seven linear complementary-projector and PPT-complementary $3$-copy PSD inequalities.
+  \item \textbf{Nonexistence at $n = 35, 36$ via $4$-copy $(2,2)$ pure-state SDP ($\nmin(3) \ge 37$):} Exploiting that $\rho_\Phi = \Pi_-(P\otimes P)\Pi_- = \ketbra{\Phi}{\Phi}$ is a rank-$1$ pure state on $\wedge^2(V_{n/2})$ whenever $\rank(P) = 2$, we formulate a compact $4$-copy $\SU(2)$ SDP on the $(2,2)$ Young sector coupled to $2$-copy scalar/shadow enumerators, genuine $4$-copy quadratic-in-error Knill--Laflamme detection constraints up to coupled tensor rank $L = 4t = 12$ (which identically annihilate arbitrary nonzero degeneracy constants $c(E_1)c(E_2) \ne 0$ under $\Pi_+^{(12)}$), and $2$-vs-$2$ partial time reversal $\Theta_{34}(\Sigma) \succeq 0$. A square-root-free, SVD-free rational coordinate system with exact idempotent bases $V_K = \Pi'_K R_K$ and exact integer $LL^T + \mathrm{SDD}$ dual blocks yields zero-float infeasibility certificates for $n = 35$ ($6.80\,\mathrm{MB}$) and $n = 36$ ($7.56\,\mathrm{MB}$), verified end-to-end using only the Python~3 standard library.
+  \item \textbf{Independent Lean~4.36.0 + \texttt{leanchecker} formalization:} We formalize the full computational-basis problem definition and prove the two-sided theorem $35 \le \nmin(3) \le 37$ across $141$ Lean~4.36.0 + Mathlib modules with zero \texttt{sorry}, zero \texttt{native\_decide}, zero custom axioms (strictly \texttt{[propext, Classical.choice, Quot.sound]}), and independent kernel replay passing \texttt{leanchecker} with exit code~$0$.
+\end{enumerate}
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 81P70, 81P73, 90C22, 22E70, 68V15.\\
+\noindent\textbf{Keywords:} permutation-invariant quantum codes, Dicke states, Knill--Laflamme conditions, $\SU(2)$ semidefinite programming, partial time reversal, exact rational certificates, Lean~4 formalization.
+
+\section{Introduction and Main Results}
+\label{sec:intro}
+
+Permutation-invariant (PI) quantum error-correcting codes live inside the symmetric subspace $\Sym^n(\C^2) \subseteq (\C^2)^{\otimes n}$ of $n$ qubits, spanned by the $n+1$ normalized Dicke states $\ket{D^n_0},\dots,\ket{D^n_n}$. Because $\Sym^n(\C^2)$ is invariant under every qubit permutation and transforms as the irreducible spin-$j$ representation $V_j$ of $\SU(2)$ ($j = n/2$), PI codes protect against both arbitrary $t$-qubit Pauli errors and deletion/spontaneous-decay noise models while permitting natural realization in symmetric spin ensembles~\cite{PollatsekRuskai2004,Ouyang2014,AydinAlekseyevBarg2024}.
+
+Let $\nmin(t)$ denote the smallest integer $n \ge 1$ such that $\Sym^n(\C^2)$ contains a two-dimensional subspace $\mathcal{C} = \operatorname{span}\{\ket{c_0},\ket{c_1}\}$ correcting arbitrary errors on at most $t$ qubits (equivalently, detecting all Pauli operators of weight at most $2t$). For small $t$:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item $t = 1$: Pollatsek and Ruskai~\cite{PollatsekRuskai2004} constructed the $7$-qubit PI code and proved $\nmin(1) = 7$ (matching the $7$-qubit optimal length; see also~\cite{Ouyang2014}).
+  \item $t = 2$: Ouyang~\cite{Ouyang2014} constructed a $25$-qubit code; Aydin, Alekseyev, and Barg~\cite{AydinAlekseyevBarg2024} lowered the explicit upper bound to $n = 19$ (and to $n = 43$ for $t = 3$ via their Theorem~5.3 with parameters $(g,m,\delta,\epsilon) = (6,3,6,-1)$); and Zhang~\cite{Zhang2026} recently proved $\nmin(2) = 19$ using exact rational $3$-copy $\SU(2)$ + PPT semidefinite programming certificates for $9 \le n \le 18$.
+  \item $t = 3$: Bond, Min\'a\v{r}, Ozols, Safavi-Naini, and Visnevskyi~\cite{Bond2026} formulated Conjecture~3.1 predicting
+  \[
+  \nmin(t) = 3t^2 + 3t + 1 \qquad (7, 19, 37, 61, \dots),
+  \]
+  and found numerical evidence at $n = 37$ for $t = 3$. Prior to the present work, the rigorously proved range for $t = 3$ remained $13 \le \nmin(3) \le 43$ (quantum Singleton bound $n \ge 4t + 1 = 13$ versus the $43$-qubit code of~\cite{AydinAlekseyevBarg2024}).
+\end{itemize}
+
+The main theorem of this paper closes all $30$ open integers for $t = 3$.
+
+\begin{theorem}[Exact minimum length for $t = 3$]
+\label{thm:main}
+Every fully permutation-invariant quantum code $\mathcal{C} \subseteq \Sym^n(\C^2)$ of dimension $K = 2$ correcting arbitrary errors on at most $t = 3$ qubits satisfies $n \ge 37$, and such a code exists at $n = 37$. Hence
+\[
+\nmin(3) = 37.
+\]
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete proof architecture establishing $\nmin(3) = 37$ with zero floating-point trust across all block lengths $n = 1,\dots,37$. Pure-stdlib replay times are measured in fresh Python~3.12 processes importing only standard-library modules.}
+\label{tab:overview}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}clllc@{}}
+\toprule
+Lengths $n$ & Method / Certificate & Cert Size & Stdlib Replay & Lean~4.36.0 \\
+\midrule
+$1\dots 12$ & Quantum Singleton ($n \ge 4t+1$) & Analytic & --- & \texttt{Singleton.lean} \\
+$13\dots 32$ & $20$ scalar $\SU(2)$ Farkas LP ($\Q$) & $2.5\,\mathrm{KB}$ (\texttt{.gz}) & $0.19\,\mathrm{s}$ & \texttt{N13..N32.lean} \\
+$33, 34$ & $3$-copy $\SU(2)$+PPT $LDL^T$ ($\Q$) & $41 / 46\,\mathrm{KB}$ (\texttt{.gz}) & $9.95 / 11.71\,\mathrm{s}$ & \texttt{N33, N34.lean} \\
+$35, 36$ & $4$-copy $(2,2)$ + $L\!\le\!12$ KL4 + $\Theta_{34}$ ($\Q/\Z$) & $6.80 / 7.56\,\mathrm{MB}$ (\texttt{.gz}) & $793.4 / 943.8\,\mathrm{s}$ & Modular plug-in \\
+$37$ & Banach/Krawczyk + $84$-class Pauli $\Q$-span & $2.2\,\mathrm{KB}$ (\texttt{.gz}) & $< 1\,\mathrm{s}$ & \texttt{Upper37.lean} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:overview} summarizes the five components of our proof. A central structural finding of this work is that the $3$-copy $\SU(2)$ + PPT hierarchy that succeeded at $t = 2$~\cite{Zhang2026} hits a sharp, genuine barrier at $t = 3$: it eliminates $n = 33, 34$, but both $n = 35$ and $n = 36$ admit strictly feasible $3$-copy moments that even satisfy all seven linear complementary-projector and PPT-complementary $3$-copy PSD inequalities (Section~\ref{sec:3copy}). Breaking this barrier required passing to a $4$-copy relaxation built on the pure antisymmetric $2$-copy state $\rho_\Phi = \Pi_-(P \otimes P)\Pi_- = \ketbra{\Phi}{\Phi}$ in the $(2,2)$ Young sector, which simultaneously doubles the accessible detection tensor rank from $L \le 6$ to $L \le 4t = 12$ and imposes the $2$-vs-$2$ partial time-reversal constraint $\Theta_{34}(\Sigma) \succeq 0$ (Section~\ref{sec:4copy}).
+
+Alongside the complete pure-Python standard-library proof of $\nmin(3) = 37$, we construct a machine-checked Lean~4.36.0 + Mathlib formalization proving the two-sided record $35 \le \nmin(3) \le 37$ directly from the computational-basis definition, verified independently by \texttt{leanchecker} (Section~\ref{sec:lean}).
+
+\section{Definitions, \texorpdfstring{$\SU(2)$}{SU(2)} Structure, and the Quantum Singleton Bound}
+\label{sec:defs}
+
+\begin{definition}[Admissible $t$-error-correcting PI qubit code]
+\label{def:admissible}
+Let $H_n = (\C^2)^{\otimes n}$ with computational basis $\{\ket{x} : x \in \{0,1\}^n\}$ and standard inner product $\braket{u}{v} = \sum_x \overline{u(x)} v(x)$. Single-qubit Pauli operators act on $b \in \{0,1\}$ by
+\[
+I\ket{b} = \ket{b},\qquad
+X\ket{b} = \ket{1-b},\qquad
+Y\ket{b} = i(-1)^b\ket{1-b},\qquad
+Z\ket{b} = (-1)^b\ket{b}.
+\]
+A Pauli string $P = P_1 \otimes \cdots \otimes P_n$ ($P_i \in \{I,X,Y,Z\}$) has \emph{weight} $\operatorname{wt}(P) := |\{i : P_i \neq I\}|$. An \emph{admissible $(n,t)$ permutation-invariant code} is an orthonormal pair $\ket{c_0},\ket{c_1} \in H_n$ such that:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=2pt]
+  \item \emph{Permutation invariance:} $c_a(x \circ \sigma) = c_a(x)$ for every $\sigma \in S_n$, $x \in \{0,1\}^n$, and $a \in \{0,1\}$;
+  \item \emph{Knill--Laflamme condition~\cite{KnillLaflamme1997}:} for every Pauli string $P$ with $\operatorname{wt}(P) \le 2t$, there exists $\lambda_P \in \C$ such that
+  \begin{equation}
+  \label{eq:kl}
+  \bra{c_a} P \ket{c_b} = \lambda_P \delta_{ab} \qquad (a,b \in \{0,1\}).
+  \end{equation}
+\end{enumerate}
+\end{definition}
+
+Note that $\ket{c_0}, \ket{c_1}$ may have arbitrary complex Dicke amplitudes, $n$ may be even or odd, and $\lambda_P$ need not vanish for $P \neq I$ (degenerate/impure codes are fully permitted). Let $P_{\mathcal{C}} = \ketbra{c_0}{c_0} + \ketbra{c_1}{c_1}$ denote the rank-$2$ orthogonal projector onto $\mathcal{C} = \operatorname{span}\{\ket{c_0},\ket{c_1}\} \subseteq \Sym^n(\C^2)$.
+
+The symmetric subspace $\Sym^n(\C^2)$ has orthonormal basis of Dicke states
+\[
+\ket{D^n_w} := \binom{n}{w}^{-1/2} \sum_{\substack{x \in \{0,1\}^n \\ |x| = w}} \ket{x} \qquad (0 \le w \le n),
+\]
+and carries the irreducible spin-$j$ representation $V_j$ of $\SU(2)$ with $j = n/2$ and dimension $N = n+1$. Under the adjoint action of $\SU(2)$, $\End(V_j) \cong \bigoplus_{l=0}^n V_l$, spanned by an orthonormal basis of irreducible spherical tensor operators $\{T^l_q : 0 \le l \le n,\; -l \le q \le l\}$ satisfying $\Tr((T^l_q)^\dagger T^{l'}_{q'}) = \delta_{ll'}\delta_{qq'}$. By Kubischta and Teixeira~\cite[Prop.~B2]{KubischtaTeixeira2023}, the restrictions to $\Sym^n(\C^2)$ of all Pauli strings of weight $\le 2t$ span precisely $\bigoplus_{l=0}^{\min(n,2t)} V_l$. Consequently, \eqref{eq:kl} is equivalent to
+\begin{equation}
+\label{eq:kl-tensor}
+P_{\mathcal{C}} \, T^l_q \, P_{\mathcal{C}} = c(T^l_q)\, P_{\mathcal{C}} \qquad \forall\, 0 \le l \le \min(n, 2t),\; -l \le q \le l,
+\end{equation}
+for scalars $c(T^l_q) \in \C$, and also equivalent to the partial-trace condition $\Tr_{2t+1,\dots,n}(\ketbra{c_0}{c_1}) = 0$ and $\Tr_{2t+1,\dots,n}(\ketbra{c_0}{c_0}) = \Tr_{2t+1,\dots,n}(\ketbra{c_1}{c_1})$.
+
+\begin{proposition}[Quantum Singleton bound, $n = 1,\dots,12$]
+\label{prop:singleton}
+If an admissible $(n,t)$ permutation-invariant code exists, then $n \ge 4t + 1$. In particular, no admissible $(n,3)$ code exists for $1 \le n \le 12$.
+\end{proposition}
+\begin{proof}
+Suppose $n \le 4t$. Partition $\{1,\dots,n\} = A \sqcup B$ with $|A| \le 2t$ and $|B| \le 2t$. For any Pauli string $P_A$ supported on $A$, \eqref{eq:kl} gives $\Tr_A(P_A \rho_A) = \lambda_{P_A}$ identically for all pure code states $\ket{\psi} \in \mathcal{C}$, where $\rho_A = \Tr_B(\ketbra{\psi}{\psi})$. Hence $\Tr_B(\ketbra{\psi}{\psi})$ is independent of $\ket{\psi} \in \mathcal{C}$, and symmetrically $\Tr_A(\ketbra{\psi}{\psi})$ is independent of $\ket{\psi}$. Taking $\ket{\psi} = \ket{c_0}, \ket{c_1}, (\ket{c_0}+\ket{c_1})/\sqrt{2}$ forces $\Tr_B(\ketbra{c_0}{c_1}) = 0$ and $\Tr_A(\ketbra{c_0}{c_1}) = 0$, which contradicts the existence of a nonzero operator $\ketbra{c_0}{c_1}$ supported on $A \cup B$ via the Schmidt decomposition (equivalently, in~\eqref{eq:kl-tensor} for $n \le 2t$, all of $\End(V_j)$ compresses to scalars on $\mathcal{C}$, contradicting $\rank(P_{\mathcal{C}}) = 2$; and for $2t < n \le 4t$, standard quantum Singleton/no-cloning~\cite{Rains1999} applies directly, as formalized unconditionally in \texttt{PIQEC/Lower/Singleton.lean}).
+\end{proof}
+
+\section{Certified Exact Rational Existence at \texorpdfstring{$n = 37$ ($\nmin(3) \le 37$)}{n = 37 (n\_min\^{}PI(3) <= 37)}}
+\label{sec:upper}
+
+\subsection{Square-Root-Free Pollatsek--Ruskai Reduction}
+
+For odd $n = 2m - 1$, consider the real Pollatsek--Ruskai (PR) ansatz~\cite{PollatsekRuskai2004} supported on even/odd Dicke weights:
+\begin{equation}
+\label{eq:pr-ansatz}
+\ket{c_0} = \sum_{k=0}^{m-1} y_k \sqrt{\binom{n}{2k}}\,\ket{D^n_{2k}}, \qquad
+\ket{c_1} = X^{\otimes n}\ket{c_0} = \sum_{k=0}^{m-1} y_k \sqrt{\binom{n}{2k}}\,\ket{D^n_{n-2k}},
+\end{equation}
+where $y = (y_0,\dots,y_{m-1}) \in \R^m$. Because $\ket{c_0}$ has only even Hamming weights and $\ket{c_1}$ has only odd Hamming weights, $\braket{c_0}{c_1} = 0$ and $\braket{c_0}{c_0} = \braket{c_1}{c_1}$ automatically. Crucially, the substitution $\alpha_{2k} = y_k \sqrt{\binom{n}{2k}}$ cancels every binomial square root in the computational-basis matrix elements of all weight-$\le 2t$ operators. Letting $d_{\mathrm{err}} = 2t$ and $\binom{N}{r} := 0$ for $r \notin \{0,\dots,N\}$, the weight-$\le 2t$ Knill--Laflamme conditions reduce to pure integer-coefficient quadratic equations in $y$:
+\begin{align}
+\label{eq:pr-norm}
+&\text{(Norm)} && \sum_{k=0}^{m-1} \binom{n}{2k} y_k^2 = 1, \\
+\label{eq:pr-c3}
+&\text{($C_3$)} && \sum_{k=0}^{m-1-\frac{b-a}{2}} \left[\binom{n - d_{\mathrm{err}}}{2k - a} - \binom{n - d_{\mathrm{err}}}{2k - (d_{\mathrm{err}} - b)}\right] y_k\, y_{k + \frac{b-a}{2}} = 0, \\
+\label{eq:pr-c2}
+&\text{($C_2$)} && \sum_{k} \binom{n - d_{\mathrm{err}}}{2k - a} y_k\, y_{\frac{n - (2k - a + b)}{2}} = 0,
+\end{align}
+indexed over $0 \le a \le b \le d_{\mathrm{err}}$ with $b - a$ even and $a + b < d_{\mathrm{err}}$ for \eqref{eq:pr-c3} ($\frac{1}{2}t(t+1)$ equations), and $0 \le a, b \le d_{\mathrm{err}}$ with $b - a$ odd and $(a,b) \le_{\mathrm{lex}} (d_{\mathrm{err}}-b, d_{\mathrm{err}}-a)$ for \eqref{eq:pr-c2} ($t(t+1)$ equations).
+
+The total number of equations is $1 + \frac{3}{2}t(t+1)$. Setting the number of variables $m = (n+1)/2$ equal to the number of equations yields precisely
+\[
+n = 3t^2 + 3t + 1,
+\]
+giving a square $19 \times 19$ integer-coefficient quadratic system at $t = 3$, $n = 37$ ($1$ normalization + $6$ $C_3$ + $12$ $C_2$ equations).
+
+\subsection{Exact Rational Pauli \texorpdfstring{$\Q$}{Q}-Span Equivalence}
+
+To remove any reliance on auxiliary angular-momentum reductions for the upper bound, we verify directly from Definition~\ref{def:admissible} that every Pauli string $P$ of weight $\le 6$ is annihilated by \eqref{eq:pr-c3}--\eqref{eq:pr-c2}. Because $\ket{D^n_u}$ is permutation-invariant, $\bra{D^n_u} P \ket{D^n_v}$ depends only on the counts $(w_X, w_Y, w_Z)$ of $X, Y, Z$ factors in $P$ ($w = w_X + w_Y + w_Z \le 6$, $w_I = n - w$). Partitioning the $n$ qubits into four blocks of sizes $(w_X, w_Y, w_Z, w_I)$ and counting bitstrings $x$ of weight $v$ with block weights $(k_X, k_Y, k_Z, k_I)$ gives the exact identity
+\begin{multline}
+\label{eq:pauli-dicke}
+\bra{D^n_u} X^{w_X} Y^{w_Y} Z^{w_Z} I^{w_I} \ket{D^n_v} \\
+= \frac{i^{w_Y}}{\sqrt{\binom{n}{u}\binom{n}{v}}}
+\left(\sum_{k_X+k_Y = s} (-1)^{k_Y}\binom{w_X}{k_X}\binom{w_Y}{k_Y}\right)
+\left(\sum_{k_Z+k_I = v-s} (-1)^{k_Z}\binom{w_Z}{k_Z}\binom{w_I}{k_I}\right)
+\end{multline}
+whenever $s := (w_X + w_Y + v - u)/2 \in \Z_{\ge 0}$, and $0$ otherwise. Substituting~\eqref{eq:pr-ansatz} cancels $\sqrt{\binom{n}{u}\binom{n}{v}}$ identically, so $\bra{c_0}P\ket{c_0} - \bra{c_1}P\ket{c_1}$ and $\bra{c_0}P\ket{c_1}$ become exact integer-coefficient quadratic forms in $y$ (times $i^{w_Y}$).
+
+\begin{lemma}[Exact $\Q$-span over all $84$ Pauli weight classes]
+\label{lem:pauli-span}
+For $n = 37$ and $t = 3$, there are $\binom{6+3}{3} = 84$ Pauli weight triples $(w_X, w_Y, w_Z)$ with $w_X + w_Y + w_Z \le 6$. By exact Gaussian elimination over $\Q$ (verified in \texttt{verify\_n37\_\allowbreak existence.py} and formalized in \texttt{PR37Bridge.lean}), both symmetric quadratic forms corresponding to $\bra{c_0}P\ket{c_0} - \bra{c_1}P\ket{c_1}$ and $\bra{c_0}P\ket{c_1}$ lie strictly in the $\Q$-linear span of the $18$ quadratic forms \eqref{eq:pr-c3}--\eqref{eq:pr-c2} for all $84$ classes.
+\end{lemma}
+
+\subsection{Exact Rational Quadratic Banach Contraction and Krawczyk Certification}
+
+To balance variable scales while keeping all coefficients exact dyadic rationals, we set $z_k := 2^{p_k} y_k$ with $p_k = \lfloor \mathrm{bitlen}(\binom{37}{2k})/2 \rfloor$ (namely $p = (0,5,8,11,13,14,15,16,17,17,17,17,16,15,13,12,9,6,3)$). This yields a well-conditioned quadratic map $F \colon \R^{19} \to \R^{19}$,
+\[
+F_j(z) = z^T A^{(j)} z - b_j, \qquad A^{(j)} = (A^{(j)})^T \in 2^{-34}\Z^{19\times 19},
+\]
+with Jacobian $J(z)_{jk} = 2 (A^{(j)} z)_k$ and exact degree-$2$ Taylor expansion $F(z_0 + h) = F(z_0) + J(z_0)h + q(h)$ where $q_j(h) = h^T A^{(j)} h$ has zero higher-order remainder.
+
+\begin{theorem}[Exact rational quadratic Banach/Krawczyk existence~\cite{Krawczyk1969}]
+\label{thm:banach-quad}
+Let $z_0 \in \Q^m$, $C \in \Q^{m \times m}$, and $r \in \Q_{>0}$. Define $E := I - C J(z_0)$ and the exact rational bounds
+\[
+\eta := \|C F(z_0)\|_\infty, \qquad
+\delta := \|E\|_\infty, \qquad
+K_2 := \max_{1 \le i \le m} \sum_{a=1}^m \sum_{b=1}^m \left|\sum_{j=1}^m C_{ij} A^{(j)}_{ab}\right|.
+\]
+If $\delta < 1$, $\eta + \delta r + K_2 r^2 < r$, and $\delta + 2 K_2 r < 1$, then $C$ and $J(z_0)$ are invertible and the Newton-like map $T(h) := -C F(z_0) + E h - C q(h)$ is a strict contraction mapping the closed $\ell_\infty$ ball $\overline{B}_\infty(0, r)$ into itself. By the Banach fixed-point theorem, there exists a unique $h^* \in \overline{B}_\infty(0, r)$ with $F(z_0 + h^*) = 0$.
+\end{theorem}
+
+Using Levenberg--Marquardt search followed by $4$ iterations of $120$-digit Newton refinement, we obtained a solution at $n = 37$ with $\|F(z)\|_\infty = 2.87 \times 10^{-152}$ and $\cond_\infty(J(z)) = 124.82$. Rounding $(z_0, C)$ to dyadic rationals yields both a high-precision ($60/40$-bit) and a Lean-ready compact ($24/16$-bit) exact rational certificate, summarized in Table~\ref{tab:upper}.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact rational Banach contraction and Krawczyk interval-Newton certification of the Pollatsek--Ruskai codes at $n = 7, 19, 37$ ($t = 1, 2, 3$). Every inequality is verified in pure Python \texttt{fractions.Fraction} with zero floats.}
+\label{tab:upper}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Instance & $\cond_\infty(J)$ & Precision & $r$ & $\delta$ & Self-map / $r$ & Banach $\kappa$ & Krawczyk / $r$ \\
+\midrule
+$n=7,\,t=1$ & $3.13$ & $60/40$-b & $10^{-10}$ & $2.89\times 10^{-12}$ & $4.02\times 10^{-9}$ & $9.52\times 10^{-10}$ & $4.49\times 10^{-9}$ \\
+$n=19,\,t=2$ & $15.21$ & $60/40$-b & $10^{-10}$ & $4.51\times 10^{-12}$ & $4.29\times 10^{-9}$ & $3.46\times 10^{-9}$ & $4.76\times 10^{-9}$ \\
+$n=37,\,t=3$ & $124.82$ & $60/40$-b & $10^{-10}$ & $6.30\times 10^{-12}$ & $1.14\times 10^{-8}$ & $1.43\times 10^{-8}$ & $1.76\times 10^{-8}$ \\
+\textbf{$n=37,\,t=3$} & \textbf{$124.82$} & \textbf{$24/16$-b} & \textbf{$10^{-5}$} & \textbf{$1.15\times 10^{-4}$} & \textbf{$3.76\times 10^{-3}$} & \textbf{$1.54\times 10^{-3}$} & \textbf{$4.23\times 10^{-3}$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Combining Theorem~\ref{thm:banach-quad} with Lemma~\ref{lem:pauli-span} rigorously establishes $\nmin(3) \le 37$, improving the previous $43$-qubit upper bound of~\cite{AydinAlekseyevBarg2024} by $6$ qubits. For reference, the certified $37$-qubit even Dicke amplitudes $\alpha_{2k} = \braket{D^{37}_{2k}}{c_0}$ ($k = 0,\dots,18$, rounded to $8$ decimal digits; full dyadic certificate in the companion archive) are:
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}rrrr@{}}
+$\alpha_0 \approx +0.28259378$, & $\alpha_2 \approx +0.13553537$, & $\alpha_4 \approx +0.31587092$, & $\alpha_6 \approx -0.17891352$, \\
+$\alpha_8 \approx +0.35632590$, & $\alpha_{10} \approx +0.20017231$, & $\alpha_{12} \approx -0.12891363$, & $\alpha_{14} \approx +0.03434769$, \\
+$\alpha_{16} \approx +0.20537287$, & $\alpha_{18} \approx -0.01853286$, & $\alpha_{20} \approx -0.33022075$, & $\alpha_{22} \approx +0.04636687$, \\
+$\alpha_{24} \approx -0.22502235$, & $\alpha_{26} \approx +0.31864464$, & $\alpha_{28} \approx +0.11594961$, & $\alpha_{30} \approx +0.03833712$, \\
+$\alpha_{32} \approx -0.27025659$, & $\alpha_{34} \approx -0.29123790$, & $\alpha_{36} \approx +0.32633124$. &
+\end{tabular}
+\end{center}
+Direct $110$-digit Pauli evaluation across all $84$ classes yields $|\braket{c_0}{c_0}-1| = 3.91\times 10^{-111}$, $\braket{c_0}{c_1} = 0$, $\max |\bra{c_0}P\ket{c_0}-\bra{c_1}P\ket{c_1}| = 7.85\times 10^{-111}$, and $\max |\bra{c_0}P\ket{c_1}| = 1.14\times 10^{-111}$. An unconstrained analytic-Jacobian Levenberg--Marquardt search ($40$ random real and complex restarts per length) found residual $1.30 \times 10^{-31}$ at $n = 37$ versus local floors $\ge 2.00 \times 10^{-6}$ at $n = 34, 35, 36$, anticipating the exact phase transition at $n = 37$.
+
+\section{Scalar LP (\texorpdfstring{$n = 13..32$}{n = 13..32}) and \texorpdfstring{$3$}{3}-Copy \texorpdfstring{$\SU(2)$}{SU(2)} + PPT (\texorpdfstring{$n = 33, 34$}{n = 33, 34})}
+\label{sec:3copy}
+
+\subsection{Scalar \texorpdfstring{$\SU(2)$}{SU(2)} Enumerators and Exact Farkas LP Certificates (\texorpdfstring{$n = 13,\dots,32$}{n = 13..32})}
+
+For any rank-$2$ projector $P = P_{\mathcal{C}}$ on $V_j$ ($j = n/2$, $N = n+1$), define the $\SU(2)$-invariant Shor--Laflamme enumerators~\cite{Rains1999,Zhang2026}
+\[
+A_l := \sum_{q=-l}^{l} |\Tr(P T^l_q)|^2 \ge 0, \qquad
+B_l := \sum_{q=-l}^{l} \Tr(P T^l_q P (T^l_q)^\dagger) \ge 0 \qquad (0 \le l \le n),
+\]
+normalized by $A_0 = K^2/N = 4/N$ and $\sum_{l=0}^n A_l = K = 2$. These are related by the exact rational involutive $\SU(2)$ MacWilliams matrix $M \in \Q^{N \times N}$ ($M^2 = I$),
+\begin{equation}
+\label{eq:macwilliams}
+B_l = \sum_{a=0}^n M_{la} A_a, \qquad
+M_{la} = (-1)^{n+a+l}(2l+1)\sixj{j}{j}{a}{j}{j}{l},
+\end{equation}
+where the $6j$-symbol factors into exact rational triangle squares $\Delta(j,j,a)^2 \Delta(j,j,l)^2$ times the Racah sum~\cite{Varshalovich1988}. Moreover, the shadow enumerator $S_l := \sum_{a=0}^n (-1)^a M_{la} A_a$ is nonnegative ($S_l \ge 0$, since $P \otimes \Theta(P) \succeq 0$ under time reversal $\Theta$), and the Knill--Laflamme condition~\eqref{eq:kl-tensor} forces
+\[
+B_l = \frac{1}{K} A_l \quad (1 \le l \le 2t), \qquad B_l \ge \frac{1}{K} A_l \quad (2t < l \le n).
+\]
+By Farkas's lemma, a rational dual vector $(y_0, y_1, y_{\mathrm{det}}, \lambda_B, \lambda_{\mathrm{sh}})$ with $\lambda_B, \lambda_{\mathrm{sh}} \ge 0$, $y_0 \frac{4}{N} + 2 y_1 < 0$, and nonnegative dual slack in every coordinate $a = 0,\dots,n$ rigorously rules out any admissible $(n,t)$ code. We generated and independently verified $20$ exact rational Farkas certificates covering every length $13 \le n \le 32$ ($2.5\,\mathrm{KB}$ compressed; pure-stdlib replay $0.19\,\mathrm{s}$). At $n = 33$, the scalar LP becomes feasible ($\max K_{\mathrm{LP}} = 2.031265$).
+
+\subsection{\texorpdfstring{$3$}{3}-Copy \texorpdfstring{$\SU(2)$}{SU(2)} + PPT SDP and Exact Trace-Preservation Shift (\texorpdfstring{$n = 33, 34$}{n = 33, 34})}
+
+To pass beyond $n = 32$, we follow Zhang~\cite{Zhang2026} and form the $3$-copy $\SU(2)$-averaged moment on $V_j^{\otimes 3}$,
+\[
+\Omega := \int_{\SU(2)} (U^{\otimes 3}) P^{\otimes 3} (U^{\otimes 3})^\dagger\,dU = \bigoplus_J Z_J \otimes I_{2J+1}.
+\]
+Because $\rank(P) = 2$, the totally antisymmetric projection $P_{\mathrm{sign}} P^{\otimes 3} = 0$ vanishes identically, so $\Omega$ is an $S_3$-invariant combination of positive semidefinite seed blocks $H_J \succeq 0$ supported on the $+1$ eigenspace of $F_{12}$:
+\[
+Z_J = \frac{1}{6} \sum_{g \in S_3} W_{J,g} H_J W_{J,g}^T, \qquad \Tr(\Omega) = K^3 = 8.
+\]
+Here $I_J = \{a \in \{0,\dots,n\} : |J - j| \le a \le \min(n, J+j)\}$, and choosing exact dyadic diagonal scaling $q_{J,a} = 2^{m_{J,a}}$ so that $d_{J,a} = (2a+1)\Delta(j,j,a)^2 \Delta(j,J,a)^2 q_{J,a}^2 \in [1,4) \cap \Q$ renders all $S_3$ recoupling matrices $R'_J$, lifted detection constraints (Zhang's Eq.~(13), enforcing $\Tr_3[(I \otimes I \otimes T^l_q)(F_{12} - \frac{1}{K}I)\Omega] = 0$ for $0 \le l \le 6$), and partial time-reversal blocks $Y_k = \Theta_3(\Omega)_k \succeq 0$ strictly rational over $\Q$ with zero square roots.
+
+Two techniques yielded compact zero-float exact rational $LDL^T$ certificates at $n = 33$ and $n = 34$:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=2pt]
+  \item \emph{Pivoted $Q_1 R_1$ selection of exact lifted-detection rows:} Selecting an independent subset of dyadic-scaled Eq.~(13) rows via pivoted QR ($\cond(R_1) = 207$ at $n=33$, $214$ at $n=34$) recovered exact dual multipliers with back-substitution residual $< 10^{-16}$.
+  \item \emph{Exact trace-preservation interior shift:} Because partial time reversal preserves trace, $\Tr(\Theta_3(\Omega)) = \Tr(\Omega)$ identically. Setting $Q_{J,\mathrm{par}}^{(0)} = \diag((2J+1)d_{J,a}) \succ 0$ and $y_0^{(0)} = 2$ gives the exact dual interior ray
+  \[
+  2\,\Tr(\Omega) - \sum_k \Tr\big(Q_k^{(0)} Y_k(\Omega)\big) = +\Tr(\Omega) = \sum_J \Tr\big(M_J^{\mathrm{tr}} H_J\big) \succ 0.
+  \]
+  Adding $\varepsilon = |s^*|/32$ times this exact ray lifts every eigenvalue of every $Q_k$ and $S_J$ block far above numerical dual residuals while preserving $y^T b = s^*/2 < 0$, without requiring a second SDP solve.
+\end{enumerate}
+
+Pure-stdlib exact rational $LDL^T$ replay (\texttt{scripts/verify\_3copy\_n33\_n34.py}) certifies both lengths with zero floating-point operations:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item $n = 33$ ($40.2\,\mathrm{KB}$ compressed, $9.95\,\mathrm{s}$): $y^T b = -\frac{5465773}{1562500000000} < 0$, $102$ multipliers $\ge 0$, $867$ strictly positive $Q_k$ pivots ($\ge 1.47\times 10^{-6}$), $442$ strictly positive $S_J$ pivots ($\ge 2.85\times 10^{-6}$).
+  \item $n = 34$ ($45.3\,\mathrm{KB}$ compressed, $11.71\,\mathrm{s}$): $y^T b = -\frac{36818803}{125000000000000} < 0$, $105$ multipliers $\ge 0$, $919$ strictly positive $Q_k$ pivots ($\ge 4.99\times 10^{-8}$), $468$ strictly positive $S_J$ pivots ($\ge 8.71\times 10^{-8}$).
+\end{itemize}
+
+\subsection{The Exact \texorpdfstring{$3$}{3}-Copy \texorpdfstring{$\SU(2)$}{SU(2)} + PPT Ceiling at \texorpdfstring{$n = 35, 36$}{n = 35, 36}}
+
+At $n = 35$ and $n = 36$, the $3$-copy $\SU(2)$ + PPT SDP becomes \emph{strictly feasible}, achieving strictly positive interior primal margins $s^* = +6.07 \times 10^{-7}$ ($n=35$) and $s^* = +9.91 \times 10^{-7}$ ($n=36$) alongside $s^* = +1.26 \times 10^{-6}$ ($n=37$). Furthermore, to test whether complementary projector inequalities inside $3$-copy $\SU(2)$ could close $n = 35, 36$, we evaluated all seven linear complementary and PPT-complementary $3$-copy PSD blocks---$P^{\otimes 2}\otimes(I-P)$, $(I-P)^{\otimes 2}\otimes P$, $(I-P)^{\otimes 3}$, and their partial time reversals $\Theta_3(P^{\otimes 2}\otimes(I-P))$, $\Theta_1(P^{\otimes 2}\otimes(I-P))$, $\Theta_3((I-P)^{\otimes 2}\otimes P)$, $\Theta_3((I-P)^{\otimes 3})$---directly on the feasible $3$-copy moments at $n = 35$ and $n = 36$. Every single block was already positive semidefinite (minimum eigenvalue $\ge -7.2 \times 10^{-14}$ across all seven blocks). Thus $n = 34$ is the exact ceiling of the $3$-copy $\SU(2)$ + PPT hierarchy, and closing $n = 35, 36$ requires a $4$-copy constraint.
+
+\section{Closing \texorpdfstring{$n = 35, 36$}{n = 35, 36}: Exact Rational \texorpdfstring{$4$}{4}-Copy \texorpdfstring{$(2,2)$}{(2,2)} Pure-State SDP}
+\label{sec:4copy}
+
+\subsection{Pure Antisymmetric \texorpdfstring{$2$}{2}-Copy State and \texorpdfstring{$(2,2)$}{(2,2)} Pl\"ucker Projection}
+
+A direct $4$-copy $\SU(2)$ SDP on $V_j^{\otimes 4}$ at $n = 36$ ($N = 37$) would be prohibitively large. We overcome this by exploiting the rank-$2$ structure of $P = \ketbra{c_0}{c_0} + \ketbra{c_1}{c_1}$ via its antisymmetric $2$-copy projection:
+\[
+W := \wedge^2(V_j) = \bigoplus_{a \in \mathcal{A}_-} V_a, \qquad
+\mathcal{A}_- := \{a \in \{0,\dots,n\} : n - a \text{ odd}\},
+\]
+which contains only $|\mathcal{A}_-| = 18$ spins at $n = 35, 36$ (write $\mathcal{A}_+ := \{0,\dots,n\} \setminus \mathcal{A}_-$). Since $\rank(P) = 2$,
+\[
+\rho_\Phi := \Pi_- (P \otimes P) \Pi_- = \ketbra{\Phi}{\Phi}, \qquad
+\ket{\Phi} := \frac{\ket{c_0 c_1} - \ket{c_1 c_0}}{\sqrt{2}} \in W,
+\]
+is a \emph{rank-$1$ pure state} on $W$, canonically independent of the orthonormal basis of $\mathcal{C}$ (up to an irrelevant global phase on $\ket{\Phi}$). Its $2$-copy $\SU(2)$-averaged moment on $W \otimes W \subseteq V_j^{\otimes 4}$ is
+\[
+\Sigma := \int_{\SU(2)} (U^{\otimes 4})(\rho_\Phi \otimes \rho_\Phi)(U^{\otimes 4})^\dagger \, dU = \bigoplus_{K=0}^{2\max \mathcal{A}_-} \Sigma_K \otimes I_{2K+1} \;\succeq\; 0,
+\]
+with $\Tr(\Sigma) = \sum_K (2K+1)\Tr(\Sigma_K) = 1$. Because $\rho_\Phi \otimes \rho_\Phi$ is supported on $\Sym^2(W) = \mathbb{S}_{(2,2)}(V_j) \oplus \mathbb{S}_{(1,1,1,1)}(V_j)$ and $\wedge^4(\mathcal{C}) = 0$, the swap $F_{23}$ between copies $2$ and $3$ restricted to $W \otimes W$ satisfies the exact Pl\"ucker--Garnier identity
+\begin{equation}
+\label{eq:plucker}
+M_{23} := \Pi_-^{(12)}\Pi_-^{(34)} F_{23} \Pi_-^{(12)}\Pi_-^{(34)}, \qquad
+M_{23} \Sigma = +\frac{1}{2} \Sigma,
+\end{equation}
+which annihilates the entire $-1$ eigenspace $\wedge^4(V_j)$ and halves the matrix dimension of $\Sigma$ (at $n=35$: $67$ blocks, $\max d_K = 78$, $72{,}401$ variables; at $n=36$: $69$ blocks, $\max d_K = 82$, $82{,}883$ variables).
+
+\subsection{Marginal Coupling, \texorpdfstring{$L \le 12$}{L <= 12} Detection Equations, and Degenerate Code Validity}
+
+Let $v_a := \Tr(\mathrm{Proj}_{V_a} P^{\otimes 2}) \ge 0$ for $a = 0,\dots,n$. Then $\sum_{a \in \mathcal{A}_-} v_a = \Tr(\rho_\Phi) = 1$, $\sum_{a \in \mathcal{A}_+} v_a = \Tr(\Pi_+ P^{\otimes 2}) = 3$, and for every $a \in \mathcal{A}_-$,
+\[
+v_a = \sum_{K} (2K+1) \sum_{b \in \mathcal{A}_-} (\Sigma_K)_{(a,b),(a,b)},
+\]
+coupling $\Sigma$ linearly to the full scalar enumerator system $A = f v \ge 0$, $B = M A$ ($B_l = A_l/2$ for $1 \le l \le 6$, $B_l \ge A_l/2$ for $l > 6$), and shadow inequalities $M_{\mathrm{sh}} A \ge 0$, where $f_{la} = (-1)^{n+a}(2l+1)\sixj{j}{j}{a}{j}{j}{l}$.
+
+The decisive $4$-copy power comes from applying Knill--Laflamme~\eqref{eq:kl-tensor} \emph{simultaneously} on copies $3$ and $4$.
+
+\begin{proposition}[$4$-copy quadratic detection equations up to $L = 4t$, valid for degenerate codes]
+\label{prop:kl4}
+Let $P = \ketbra{c_0}{c_0} + \ketbra{c_1}{c_1}$ be any rank-$2$ projector on $V_j$ satisfying $P E_r P = c(E_r) P$ ($r = 1, 2$) for arbitrary complex (possibly nonzero) scalars $c(E_1), c(E_2) \in \C$. Then
+\begin{equation}
+\label{eq:kl4-identity}
+\Tr_{34}\!\left[(I \otimes I \otimes E_1 \otimes E_2)\, F_{23}\, (\rho_\Phi \otimes \rho_\Phi)\right] = \frac{1}{2}\, c(E_1) c(E_2)\, \rho_\Phi.
+\end{equation}
+In particular, projecting copies $(1,2)$ onto $\Sym^2(V_j)$ via $\Pi_+^{(12)}$ annihilates the right-hand side identically for every pair of weight-$\le 2t$ operators $E_1, E_2$, yielding the exact linear constraints on $\Sigma$:
+\begin{equation}
+\label{eq:kl4-sigma}
+\Pi_+^{(12)}\, \Tr_{34}\!\left[\big(I \otimes I \otimes [T^{l_1} \otimes T^{l_2}]^L_Q\big)\, F_{23}\, \Sigma\right] = 0
+\qquad (0 \le l_1, l_2 \le 2t,\; |l_1 - l_2| \le L \le l_1 + l_2 \le 4t).
+\end{equation}
+\end{proposition}
+\begin{proof}
+Expanding $\rho_\Phi = \frac{1}{2} \sum_{a,b,a',b' \in \{0,1\}} \epsilon_{ab}\epsilon_{a'b'} \ketbra{c_a c_b}{c_{a'} c_{b'}}$ (with $\epsilon_{01} = -\epsilon_{10} = 1$, $\epsilon_{00}=\epsilon_{11}=0$), the operator $F_{23}(\rho_\Phi \otimes \rho_\Phi)$ equals
+\[
+\frac{1}{4}\sum \epsilon_{ab}\epsilon_{a'b'}\epsilon_{cd}\epsilon_{c'd'} \ketbra{c_a c_c c_b c_d}{c_{a'} c_{b'} c_{c'} c_{d'}}.
+\]
+Tracing out copies $3$ and $4$ against $E_1 \otimes E_2$ introduces $\bra{c_{c'}} E_1 \ket{c_b} \bra{c_{d'}} E_2 \ket{c_d} = c(E_1)\delta_{c',b}\, c(E_2)\delta_{d',d}$. Contracting $\sum_{d} \epsilon_{cd}\epsilon_{bd} = \delta_{c,b}$ forces $c = c' = b$, leaving
+\[
+\frac{1}{4} c(E_1)c(E_2) \sum_{a,b,a',b'} \epsilon_{ab}\epsilon_{a'b'} \ketbra{c_a c_b}{c_{a'} c_{b'}}
+= \frac{1}{2}\, c(E_1)c(E_2)\, \rho_\Phi.
+\]
+Because $\im(\rho_\Phi) \subseteq \wedge^2(V_j) = \ker(\Pi_+^{(12)})$, left-multiplying by $\Pi_+^{(12)}$ gives $0$ identically, regardless of whether $c(E_1), c(E_2)$ vanish or are arbitrary complex numbers. Integrating over $U^{\otimes 4}$ ($U \in \SU(2)$) and coupling $T^{l_1} \otimes T^{l_2}$ into total tensor rank $L \le 4t$ gives~\eqref{eq:kl4-sigma}.
+\end{proof}
+
+Crucially, \eqref{eq:kl4-sigma} probes coupled tensor ranks up to $L = 4t = 12$, doubling the $3$-copy rank ceiling of $6$ ($16{,}994$ raw equations at $n=35$, $17{,}538$ at $n=36$).
+
+\subsection{Valid \texorpdfstring{$2$}{2}-vs-\texorpdfstring{$2$}{2} Partial Time Reversal \texorpdfstring{$\Theta_{34}(\Sigma) \succeq 0$}{Theta\_34(Sigma) >= 0}}
+
+Across the $(1,2,3)|(4)$ bipartition, $\rho_\Phi = \ketbra{\Phi}{\Phi}$ is maximally entangled between copies $3$ and $4$, so its $1$-vs-$3$ partial time reversal $\Theta_4(\rho_\Phi)$ has eigenvalue $-1/2$ and is \emph{not} positive semidefinite. Across the $(1,2)|(3,4)$ cut, however, $\rho_\Phi \otimes \rho_\Phi$ is a separable product state, so
+\begin{equation}
+\label{eq:theta34}
+\Theta_{34}(\Sigma) = \int_{\SU(2)} (U^{\otimes 4})\big(\rho_\Phi \otimes \Theta_{12}(\rho_\Phi)\big)(U^{\otimes 4})^\dagger \, dU \;\succeq\; 0
+\end{equation}
+holds unconditionally for every complex rank-$2$ code. Retaining all coupled total spins $K \in \{0,\dots,2\max\mathcal{A}_-\}$ (including odd $K$, where $\Sigma_K$ is supported on $\Sym^2(W)_K$ while $\Theta_{34}(\Sigma)_K$ is generally nonzero), $\Theta_{34}$ acts as a symmetric orthogonal involution ($\Theta_{34}^2 = I$, $\Theta_{34}^T = \Theta_{34}$) in Hilbert--Schmidt coordinates $\widetilde{\Sigma}_K = \sqrt{2K+1}\,\Sigma_K$.
+
+\begin{remark}[Necessity of both $L > 6$ and $\Theta_{34}$]
+Ablation experiments at $n = 35$ showed that omitting $\Theta_{34}$ leaves the $(2,2)$ SDP feasible both at $L \le 6$ (residual $3.80\times 10^{-16}$) and at full $L \le 12$ (residual $5.25\times 10^{-16}$). Only combining full $L \le 12$ detection~\eqref{eq:kl4-sigma} with $2$-vs-$2$ PPT~\eqref{eq:theta34} breaks $n = 35$ and $n = 36$.
+\end{remark}
+
+\subsection{Square-Root-Free, SVD-Free Exact Rational Coordinate System}
+
+To eliminate every floating-point operation and every square root from the $4$-copy verifier, define for each valid $(K; a, b)$ the exact rational squared weight
+\[
+t_{K;a,b}^2 := (2a+1)(2b+1)\Delta(j,j,a)^2 \Delta(j,j,b)^2 \Delta(a,b,K)^2 \in \Q_{>0},
+\]
+and select symmetric dyadic powers $q_{K;a,b} = q_{K;b,a} = 2^{m_{K;a,b}}$ so that $d_{K;a,b} := (t_{K;a,b} q_{K;a,b})^2 \in [1,4) \cap \Q$. Writing $\Sigma_K = \diag(\sqrt{d_K})\, Z_K\, \diag(\sqrt{d_K})$ cancels all square roots identically across all five $4$-copy operators:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=2pt]
+  \item \emph{Exact rational $F'_{23,K} \in \Q$:} Using the three-$6j$ expansion of Wigner $9j$ symbols, the three inner $x$-dependent triangles appear in exact squares, so $S_{9j} \in \Q$ and
+  \[
+  (F'_{23,K})_{(a',b'),(a,b)} = \frac{q_{K;a,b}}{q_{K;a',b'}}\, t_{K;a,b}^2\, S_{9j}\!\begin{pmatrix} j & j & a \\ j & j & b \\ a' & b' & K \end{pmatrix} \in \Q.
+  \]
+  \item \emph{Exact rational $(2,2)$ idempotent $\Pi'_K$ and SVD-free basis $V_K = \Pi'_K R_K$:} On pairs $\mathcal{A}_- \times \mathcal{A}_-$ coupled to $K$, let $P_K^{\mathrm{sym}}$ be the symmetrizer $\frac{1}{2}(I + (-1)^K \mathrm{swap}_{a,b})$. Then
+  \[
+  \Pi'_K := \frac{2}{3}\big(F'_{23,--} + I\big) P_K^{\mathrm{sym}} \in \Q^{m_K \times m_K}
+  \]
+  is an exact rational idempotent ($(\Pi'_K)^2 = \Pi'_K$) whose trace $\Tr(\Pi'_K) = d_K^{(2,2)}$ equals the exact integer dimension of the $(2,2)$ subspace. Given a coarse $8$-bit dyadic integer seed $R_K \in 2^{-8}\Z^{m_K \times d_K}$, the exact rational matrix $V_K := \Pi'_K R_K$ satisfies $\im(V_K) \subseteq \im(\Pi'_K)$; moreover, verifying strict positive definiteness of $S_K = V_K^T C_{Z,K} V_K \succ 0$ automatically certifies $\rank(V_K) = d_K = \Tr(\Pi'_K)$, hence $\im(V_K) = \im(\Pi'_K)$ with zero SVD and zero separate rank check.
+  \item \emph{Exact rational KL4 equations ($L \le 12$):} Dividing each $(l_1,l_2,L,a,a')$ equation by its $(K,b,b')$-independent positive factor $\kappa_{a',a;l_1,l_2,L}$ (and scaling by an exact dyadic power $2^m \approx \kappa$) yields $O(1)$ exact rational coefficients.
+  \item \emph{Exact rational $2$-vs-$2$ partial time reversal $T^{\mathrm{rat}} \in \Q$:} All four $\sqrt{2x+1}\Delta(j,j,x)$ factors cancel between numerator and denominator, leaving an exact rational involution $(T^{\mathrm{rat}})^2 = I$ factored through an intermediate angular momentum $L$ via two Racah $6j$ contractions.
+  \item \emph{Exact integer $LL^T + \mathrm{SDD}$ positive-definiteness certificates:} Every dual block $Q_K$ and every $(2,2)$ slack block $S_K$ is certified by exhibiting a dyadic lower-triangular integer matrix $L$ (scaled by $2^{26}$) such that the exact integer remainder $R = M - L L^T$ is \emph{strictly diagonally dominant} ($R_{ii} > \sum_{j \neq i} |R_{ij}|$ for every row $i$). By Gershgorin's circle theorem, $R \succ 0$, hence $M = L L^T + R \succ 0$ in pure integer arithmetic with zero divisions and zero GCD blow-up.
+\end{enumerate}
+
+\subsection{Clean Basis Audit, Metric-Balanced DR-ADMM, and Pure-Stdlib Replay}
+
+Solving the large-scale $4$-copy SDP ($72\text{k}$--$83\text{k}$ matrix variables, $17\text{k}$ KL4 equations, and $334$--$395\,\mathrm{MB}$ CSR $\Theta_{34}$ operator) used $3$-set Pierra product-space Douglas--Rachford splitting in OpenBLAS followed by a $150$-variable LP enforcing exact scalar stationarity and a $4$-copy trace-preservation shift ($\Tr(\Theta_{34}(\Sigma)) = \Tr(\Sigma) = 1$). Crucially, projecting the floating-point dual vector $y_{\mathrm{kl}}$ onto raw exact rational KL4 rows ($P = A_{\mathrm{raw}} U_{\mathrm{kl4}}^T$) uncovered a subtle numerical artifact in our first streaming orthonormalizer: $59$ spurious zero-eigenvalue rows at $n = 35$ and $80$ at $n = 36$ (separated by a $14$-order-of-magnitude spectral gap: $\lambda \le 2.5 \times 10^{-15}$ versus $\lambda \ge 0.211$). Stripping all spurious directions cleanly ($7{,}510$ true rows at $n = 35$; $7{,}810$ at $n = 36$) and solving via metric-balanced DR-ADMM ($s_{vw} = 0.02$, $\alpha = 1.7$) achieved exact raw-row reconstruction residual $\le 4.22 \times 10^{-15}$ ($\cond(P^T P) = 265$ at $n=35$, $278$ at $n=36$) and exported compact zero-float certificates.
+
+\begin{table}[htbp]
+\centering
+\caption{Fresh-subprocess pure-Python-stdlib verification of exact rational $4$-copy $(2,2)$ certificates (\texttt{verify\_4copy\_n35\_n36.py}; zero \texttt{numpy}, zero \texttt{scipy}, zero floats). Every certificate passes exact $y^T b < 0$, $\lambda \ge 0$, $\mathrm{stat}_v \equiv 0$, $\Tr(\Pi'_K) = d_K$, $(\Pi'_K)^2 = \Pi'_K$, and exact integer $LL^T + \mathrm{SDD}$ across all $Q_K$ and $S_K$ blocks.}
+\label{tab:4copy}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Instance & Size & Exact $y^T b$ & $\mathrm{stat}_v$ & $Q_K$ (Blks / Pivs / Min SDD) & $S_K$ (Blks / Pivs / Min SDD) & Time \\
+\midrule
+$n=18,\,t=2$ (ctrl) & $0.18\,\mathrm{MB}$ & $-6.05\times 10^{-4}$ & $\equiv 0$ & $35 / 1{,}059 / +1.71\times 10^{-4}$ & $33 / 384 / +1.47\times 10^{-4}$ & $14.7\,\mathrm{s}$ \\
+\textbf{$n=35,\,t=3$} & \textbf{$6.80\,\mathrm{MB}$} & \textbf{$-2.52\times 10^{-6}$} & \textbf{$\equiv 0$} & \textbf{$69 / 7{,}464 / +6.93\times 10^{-7}$} & \textbf{$67 / 2{,}598 / +6.48\times 10^{-7}$} & \textbf{$793.4\,\mathrm{s}$} \\
+\textbf{$n=36,\,t=3$} & \textbf{$7.56\,\mathrm{MB}$} & \textbf{$-7.11\times 10^{-7}$} & \textbf{$\equiv 0$} & \textbf{$71 / 8{,}112 / +2.20\times 10^{-7}$} & \textbf{$69 / 2{,}820 / +1.93\times 10^{-7}$} & \textbf{$943.8\,\mathrm{s}$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Zero-false-exclusion and degenerate-code controls.}
+Every $4$-copy identity was cross-checked directly against explicit Clebsch--Gordan constructions on $V_j^{\otimes 4}$:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item Synthetic random complex rank-$2$ projector ($N=8$) with non-Hermitian operators having $c_1 = 0.73 - 0.41i$, $c_2 = -0.58 + 0.92i$: $\|\Pi_+^{(12)}\Tr_{34}[\dots]\|_\infty = 7.21 \times 10^{-17}$.
+  \item Generic complex $\SU(2)$- and logical-$U(2)$-rotated $n = 7, t = 1$ code ($\max|\operatorname{Im} c_0| = 0.3685$): exact rational $\Pi'_K Z_K (\Pi'_K)^T = Z_K$ to $2.78 \times 10^{-17}$, all $120$ exact rational KL4 equations to $7.05 \times 10^{-18}$, and $\Theta_{34}(Z_7) \succeq -2.08 \times 10^{-17}$.
+  \item Generic complex $\SU(2)$-rotated certified $n = 37, t = 3$ code ($\max|\operatorname{Im} c_0| = 0.2434$), explicitly verified to be \emph{degenerate/impure} with $9$ nonzero $c(T^l_q)$ for $l \in \{2,4,6\}$ (e.g., $c(T^2_{+1}) = -0.02492 - 0.00302i$, $c(T^4_{+1}) = +0.00431 - 0.00558i$): satisfies $\Tr(\Sigma) = 1$, $(2,2)$ leakage $\le 9.54 \times 10^{-18}$, all $19{,}888$ $L \le 12$ KL4 equations $\le 8.01 \times 10^{-19}$, and $\min\lambda(\Theta_{34}(\Sigma)) = -2.46 \times 10^{-17}$.
+\end{itemize}
+Together with Sections~\ref{sec:defs}--\ref{sec:3copy}, Table~\ref{tab:4copy} completes the zero-float proof of Theorem~\ref{thm:main}.
+
+\section{Lean~4.36.0 + \texttt{leanchecker} Formalization (\texorpdfstring{$35 \le \nmin(3) \le 37$}{35 <= n\_min\^{}PI(3) <= 37})}
+\label{sec:lean}
+
+To provide independent formal-kernel assurance alongside the pure-Python rational certificates, we formalized the problem and proved the two-sided theorem $35 \le \nmin(3) \le 37$ in Lean~4.36.0 + Mathlib (\texttt{leanprover/lean4:v4.36.0}, \texttt{mathlib4} tag \texttt{v4.36.0}) across $141$ Lean source files under \texttt{lean/}.
+
+\subsection{Definition Fidelity and Main Formalized Theorem}
+
+In \texttt{PIQEC/Defs.lean}, Definition~\ref{def:admissible} is encoded directly on computational-basis state vectors \texttt{c : Fin 2 -> (Fin n -> Bool) -> Complex} with explicit Pauli constructors \texttt{I}, \texttt{X}, \texttt{Y}, \texttt{Z}, permutation invariance \texttt{IsSymmetric}, and Knill--Laflamme admissibility \texttt{IsAdmissiblePICode n t} (with existence predicate \texttt{piCodeExists n t}). The top-level module \texttt{PIQEC/Main.lean} exports:
+\begin{verbatim}
+theorem PIQEC.pi_qec_t3_certified_bounds :
+    (forall n : Nat, n <= 34 -> Not (piCodeExists n 3)) /\ piCodeExists 37 3
+\end{verbatim}
+Every exported theorem (\texttt{exists\_pi\_code\_37}, \texttt{no\_pi\_code\_le\_32}, \texttt{no\_pi\_code\_33}, \texttt{no\_pi\_code\_34}, \texttt{no\_pi\_code\_le\_34}, and \texttt{pi\_qec\_t3\_\allowbreak certified\_bounds}) depends strictly on the three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Static hygiene verification (\texttt{lean/scripts/\allowbreak check\_hygiene.py}) confirms zero \texttt{sorry}, zero \texttt{admit}, zero custom \texttt{axiom}, zero \texttt{native\_decide}, zero \texttt{unsafe}, zero \texttt{implemented\_by}, zero \texttt{extern}, and zero \texttt{Lean.ofReduceBool} across all $141$ files. Independent external kernel verification via \texttt{lake env leanchecker} returned exit code~$0$ on \texttt{DualSoundness}, \texttt{CertCheck}, \texttt{N33}, \texttt{N34}, \texttt{LowerLe34}, and \texttt{PIQEC.Main}.
+
+\subsection{Proof Architecture in Lean~4}
+
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=2pt]
+  \item \emph{Upper bound (\texttt{PIQEC/Upper/}):} \texttt{BanachQuad.lean} proves Theorem~\ref{thm:banach-quad} on \texttt{Fin m -> Real} via Mathlib's \texttt{ContractingWith} fixed-point theorem and Neumann-series invertibility. \texttt{PR37Data.lean} embeds the compact $24/16$-bit dyadic certificate and checks all inequalities in the kernel by pure-$\Z$ \texttt{decide}. \texttt{PauliDicke.lean}, \texttt{PR37Bridge.lean}, and \texttt{Upper37.lean} prove Lemma~\ref{lem:pauli-span} and construct \texttt{IsAdmissiblePICode 37 3}.
+  \item \emph{Lower bound $n \le 32$ (\texttt{PIQEC/Lower/}):} \texttt{Singleton.lean} proves $n \le 4t \implies \neg\texttt{piCodeExists n t}$. The modules \texttt{SpinCasimir}, \texttt{TwoCopy\allowbreak Projectors}, \texttt{TwoCopy\allowbreak Adjoint}, \texttt{SU2\allowbreak Enumerators}, and \texttt{ScalarLPCheck} establish self-contained $\SU(2)$ enumerator soundness and pure-$\Z$ Farkas verification across $20$ modular files \texttt{N13.lean}--\texttt{N32.lean}.
+  \item \emph{First-principles $3$-copy $\SU(2)$ + PPT bridge (\texttt{PIQEC/Lower/ThreeCopy/}, \texttt{N33}, \texttt{N34}):} Built without external Clebsch--Gordan tables or Racah $6j$ libraries. Instead, we construct an explicit $(n+1)^3$-dimensional orthogonal ladder basis (\texttt{CoupledBasis.lean}), prove tridiagonal uniqueness of $\mathrm{SWAP}_{23}$ (\texttt{MatrixUnits.lean}, \texttt{Swap23Unique.lean}), derive the closed-form tridiagonal action of the third-copy adjoint Casimir $L_3$ (\texttt{Copy3Casimir.lean}, \texttt{Copy3OffDiag.lean}), and replace all $264{,}657$ entries of the lifted detection and PPT matrices by a polynomial annihilation bridge (\texttt{PolyL3.lean}). Pure-$\Z$, zero-GCD kernel checkers (\texttt{CertCheck.lean}) verify all $44$ sharded modules each for $n = 33$ (\texttt{N33Blocks/*}, $99$ $Q_k$ + $50$ $S_J$ blocks) and $n = 34$ (\texttt{N34Blocks/*}, $102$ $Q_k$ + $51$ $S_J$ blocks).
+\end{enumerate}
+
+The module layout is fully modular: adding $4$-copy Lean modules \texttt{N35.lean} and \texttt{N36.lean} plugs directly into \texttt{LowerLe34.lean} and \texttt{Main.lean} without modifying any existing formalization file.
+
+\section{Reproducibility, Verification, and Outlook}
+\label{sec:repro}
+
+The companion repository \url{https://github.com/xccElephant/pi-qec-t3-exact} archives all exact rational certificates (gzipped JSON, total $15\,\mathrm{MB}$, every file under $7.6\,\mathrm{MB}$), pure-Python standard-library verifiers (\texttt{scripts/}), SHA-256 checksums (\texttt{SHA256SUMS.txt}), and the full Lean~4.36.0 project (\texttt{lean/}). Any user with Python~3.12+ (and zero third-party packages) can verify checksums and replay the exact rational proof via:
+\begin{verbatim}
+sha256sum -c SHA256SUMS.txt
+python3 scripts/verify_all.py --fast      # n=13..34, 37, n=18 ctrl (~38s)
+python3 scripts/verify_all.py --parallel  # full n=13..37 (~16 min, 2 cores)
+\end{verbatim}
+To verify the Lean~4.36.0 formalization of $35 \le \nmin(3) \le 37$:
+\begin{verbatim}
+python3 lean/scripts/check_hygiene.py
+cd lean && lake exe cache get && lake build PIQEC.Main \
+        && lake env leanchecker PIQEC.Main
+\end{verbatim}
+
+\paragraph{Outlook.}
+With $\nmin(1) = 7$, $\nmin(2) = 19$, and now $\nmin(3) = 37$ rigorously established, Conjecture~3.1 of~\cite{Bond2026} ($\nmin(t) = 3t^2 + 3t + 1$) holds for all $t \le 3$. At $t = 4$ (conjectured $\nmin(4) = 61$), the square integer-coefficient Pollatsek--Ruskai ansatz of Section~\ref{sec:upper} immediately produces a square $31 \times 31$ quadratic system amenable to the exact same dyadic Banach/Krawczyk certification, while the pure-state $(2,2)$ + $L \le 4t$ + $\Theta_{34}$ hierarchy of Section~\ref{sec:4copy} offers a concrete roadmap for high-order lower bounds and for formalizing $n = 35, 36$ inside Lean~4.
+
+\paragraph{Provenance and AI-assistance disclosure.}
+AI-assisted coding and mathematical reasoning tools assisted with SDP engineering, certificate extraction, Lean~4 proof scripting, and manuscript preparation under human direction and review. Every mathematical claim in this paper rests exclusively on complete proofs, zero-dependency pure-Python rational verifiers over $\Q$ and $\Z$, and the independently \texttt{leanchecker}-verified Lean~4.36.0 formalization.
+
+\begin{thebibliography}{9}
+
+\bibitem{AydinAlekseyevBarg2024}
+A.~Aydin, M.~A.~Alekseyev, and A.~Barg,
+\emph{A family of permutation-invariant quantum codes},
+Quantum \textbf{8} (2024), 1321.
+\href{https://doi.org/10.22331/q-2024-04-30-1321}{doi:10.22331/q-2024-04-30-1321}.
+
+\bibitem{Bond2026}
+L.~J.~Bond, J.~Min\'a\v{r}, M.~Ozols, A.~Safavi-Naini, and V.~Visnevskyi,
+\emph{Minimal permutation-invariant quantum error-correcting codes},
+arXiv preprint \texttt{arXiv:2603.10981} (2026).
+
+\bibitem{KnillLaflamme1997}
+E.~Knill and R.~Laflamme,
+\emph{Theory of quantum error-correcting codes},
+Phys.\ Rev.\ A \textbf{55} (1997), 900--911.
+
+\bibitem{Krawczyk1969}
+R.~Krawczyk,
+\emph{Newton-Algorithmen zur Bestimmung von Nullstellen mit Fehlerschranken},
+Computing \textbf{4} (1969), 187--201.
+
+\bibitem{KubischtaTeixeira2023}
+E.~Kubischta and I.~Teixeira,
+\emph{Family of quantum codes with exotic transversal gates},
+Phys.\ Rev.\ Lett.\ \textbf{131} (2023), 240601.
+
+\bibitem{Ouyang2014}
+Y.~Ouyang,
+\emph{Permutation-invariant quantum codes},
+Phys.\ Rev.\ A \textbf{90} (2014), 062317.
+
+\bibitem{PollatsekRuskai2004}
+H.~Pollatsek and M.~B.~Ruskai,
+\emph{Permutationally invariant codes for quantum error correction},
+Linear Algebra Appl.\ \textbf{392} (2004), 255--288.
+
+\bibitem{Rains1999}
+E.~M.~Rains,
+\emph{Quantum shadow enumerators},
+IEEE Trans.\ Inform.\ Theory \textbf{45} (1999), 2361--2366.
+
+\bibitem{Varshalovich1988}
+D.~A.~Varshalovich, A.~N.~Moskalev, and V.~K.~Khersonskii,
+\emph{Quantum Theory of Angular Momentum},
+World Scientific, Singapore, 1988.
+
+\bibitem{Zhang2026}
+Y.~Zhang,
+\emph{Minimum length of a permutation-invariant qubit code correcting two errors},
+Zenodo (2026), \href{https://doi.org/10.5281/zenodo.24191304}{doi:10.5281/zenodo.24191304}.
+
+\end{thebibliography}
+
+\end{document}
