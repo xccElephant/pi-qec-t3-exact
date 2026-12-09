@@ -1,7 +1,8 @@
 # Exact Minimum Length of Three-Error-Correcting Permutation-Invariant Qubit Codes: $n_{\min}^{\mathrm{PI}}(3) = 37$
 
 **Author:** Chucheng Xiang (`xcc2020@mail.ustc.edu.cn`, ORCID: [`0009-0000-3310-5528`](https://orcid.org/0009-0000-3310-5528))  
-**Preprint:** [`paper/paper.pdf`](paper/paper.pdf) ([LaTeX source](paper/paper.tex))  
+**Preprint:** [`paper/paper.pdf`](paper/paper.pdf) ([LaTeX source](paper/paper.tex)) · [aiXiv:2612.02960](https://aixiv.online/abs/2612.02960)  
+**Zenodo DOI:** [`10.5281/zenodo.25003938`](https://doi.org/10.5281/zenodo.25003938) (Concept DOI: [`10.5281/zenodo.25003937`](https://doi.org/10.5281/zenodo.25003937), [Record `25003938`](https://zenodo.org/records/25003938))  
 **Repository:** `https://github.com/xccElephant/pi-qec-t3-exact`
 
 ---
@@ -114,7 +115,8 @@ See [`CITATION.cff`](CITATION.cff) or cite:
   year         = {2026},
   month        = dec,
   howpublished = {\url{https://github.com/xccElephant/pi-qec-t3-exact}},
-  note         = {Preprint, exact rational certificates, and Lean 4.36.0 formalization, v1.0.0}
+  doi          = {10.5281/zenodo.25003938},
+  note         = {Preprint, exact rational certificates, and Lean 4.36.0 formalization, v1.0.0; aiXiv:2612.02960}
 }
 ```
 

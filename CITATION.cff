@@ -4,6 +4,17 @@ type: software
 title: "Exact Minimum Length of Three-Error-Correcting Permutation-Invariant Qubit Codes: n_min^PI(3) = 37"
 version: 1.0.0
 date-released: 2026-12-09
+doi: "10.5281/zenodo.25003938"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25003938"
+    description: "Zenodo v1.0.0 Version DOI"
+  - type: doi
+    value: "10.5281/zenodo.25003937"
+    description: "Zenodo Concept DOI (all versions)"
+  - type: url
+    value: "https://aixiv.online/abs/2612.02960"
+    description: "aiXiv:2612.02960 preprint"
 license: MIT
 repository-code: "https://github.com/xccElephant/pi-qec-t3-exact"
 authors:
