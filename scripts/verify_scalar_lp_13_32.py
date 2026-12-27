@@ -15,6 +15,11 @@ from fractions import Fraction
 from pathlib import Path
 
 
+def _require(cond: bool, msg: str) -> None:
+    if not cond:
+        raise ValueError(msg)
+
+
 def parse_frac(s: str) -> Fraction:
     a, b = s.split("/")
     return Fraction(int(a), int(b))
@@ -64,20 +69,20 @@ def verify_scalar_lp_13_32(cert_path: Path | None = None) -> None:
     else:
         certs = json.loads(cert_path.read_text(encoding="utf-8"))
 
-    assert len(certs) == 20, f"Expected 20 certificates, found {len(certs)}"
+    _require(len(certs) == 20, f"Expected 20 certificates, found {len(certs)}")
     covered = set()
 
     for c in certs:
         n = c["n"]
         t = c["t"]
         K = c["K"]
-        assert t == 3 and K == 2, f"Unexpected parameters (n={n}, t={t}, K={K})"
+        _require(t == 3 and K == 2, f"Unexpected parameters (n={n}, t={t}, K={K})")
         covered.add(n)
         N = n + 1
         d_err = 2 * t
 
         M = macwilliams_matrix(n)
-        assert sum(M[0][k] * M[k][0] for k in range(N)) == 1
+        _require(sum(M[0][k] * M[k][0] for k in range(N)) == 1, f"MacWilliams involution check failed at n={n}")
 
         y0 = parse_frac(c["y0"])
         y1 = parse_frac(c["y1"])
@@ -85,14 +90,14 @@ def verify_scalar_lp_13_32(cert_path: Path | None = None) -> None:
         lam_B = [parse_frac(s) for s in c["lam_B"]]
         lam_sh = [parse_frac(s) for s in c["lam_sh"]]
 
-        assert len(y_det) == d_err
-        assert len(lam_B) == N - (d_err + 1)
-        assert len(lam_sh) == N
-        assert all(v >= 0 for v in lam_B), f"Negative lam_B at n={n}"
-        assert all(v >= 0 for v in lam_sh), f"Negative lam_sh at n={n}"
+        _require(len(y_det) == d_err, f"len(y_det) != {d_err} at n={n}")
+        _require(len(lam_B) == N - (d_err + 1), f"len(lam_B) mismatch at n={n}")
+        _require(len(lam_sh) == N, f"len(lam_sh) mismatch at n={n}")
+        _require(all(v >= 0 for v in lam_B), f"Negative lam_B at n={n}")
+        _require(all(v >= 0 for v in lam_sh), f"Negative lam_sh at n={n}")
 
         rhs = y0 * Fraction(K * K, N) + y1 * Fraction(K)
-        assert rhs < 0, f"RHS >= 0 at n={n}: {rhs}"
+        _require(rhs < 0, f"RHS >= 0 at n={n}: {rhs}")
 
         for a in range(N):
             acc = (y0 if a == 0 else Fraction(0)) + y1
@@ -103,9 +108,9 @@ def verify_scalar_lp_13_32(cert_path: Path | None = None) -> None:
             sign_a = 1 if (a % 2 == 0) else -1
             for l in range(N):
                 acc -= lam_sh[l] * M[l][a] * sign_a
-            assert acc >= 0, f"Dual slack coefficient {a} < 0 at n={n}: {acc}"
+            _require(acc >= 0, f"Dual slack coefficient {a} < 0 at n={n}: {acc}")
 
-    assert covered == set(range(13, 33)), f"Incomplete length coverage: {sorted(covered)}"
+    _require(covered == set(range(13, 33)), f"Incomplete length coverage: {sorted(covered)}")
     dt = time.time() - t0
     print(
         f"[PASS] Scalar SU(2) Farkas LP (n = 13..32, t = 3): all 20 exact rational "

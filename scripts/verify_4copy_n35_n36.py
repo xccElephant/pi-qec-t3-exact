@@ -14,7 +14,10 @@ T^{rat} purely from integer factorials, and verifies:
   1. y^T b = y_tr_m + 3 * y_tr_p < 0 (exact Fraction)
   2. Every scalar multiplier lam_i >= 0 (exact Fraction)
   3. Exact scalar stationarity: stat_v[a] == 0 identically for all a = 0..n
-  4. Exact idempotency and rank of Pi'_K: Tr(Pi'_K) == d_K and Pi'_K^2 == Pi'_K
+  4. Complete Q_K and S_K block coverage against exact SU(2) representation theory
+     (Sym^2(wedge^2 V_{n/2}) (-) wedge^4 V_{n/2}), with no missing/duplicate/extra
+     spins, exact Tr(Pi'_K) == d_K, Pi'_K^2 == Pi'_K, and Pi'_K == 0 on omitted spins
+     (all checks enforced unconditionally without Python `assert`, safe under `-O`)
   5. Every PPT dual block Q_K satisfies Q_K = L_Q L_Q^T + R_Q with R_Q strictly
      diagonally dominant in exact integer arithmetic (=> Q_K strictly positive definite)
   6. Every (2,2) seed slack block S_K = V_K^T ((C_Z + C_Z^T)/2) V_K satisfies
@@ -122,7 +125,67 @@ def _s9j(j1: int, j2: int, j3: int, j4: int, j5: int, j6: int, j7: int, j8: int,
     return s
 
 
+def _require(cond: bool, msg: str) -> None:
+    if not cond:
+        raise ValueError(msg)
+
+
+def _require_int(val, name: str) -> int:
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise ValueError(f"{name} must be an exact int, got {type(val).__name__}")
+    return val
+
+
+def expected_22_sector_dims(n: int) -> dict[int, int]:
+    """
+    Compute the exact spin multiplicities of the (2,2) Young sector
+      S_{(2,2)}(V_{n/2}) = Sym^2(wedge^2 V_{n/2}) (-) wedge^4(V_{n/2})
+    directly from exact integer SU(2) weight characters.
+    Returns {K: d_K} for every spin K with d_K > 0.
+    """
+    _require_int(n, "n")
+    _require(n >= 1, f"n must be >= 1, got {n}")
+    W: dict[int, int] = {}
+    for i in range(n + 1):
+        for j in range(i + 1, n + 1):
+            m = i + j - n
+            W[m] = W.get(m, 0) + 1
+    U2: dict[int, int] = {}
+    for m1, c1 in W.items():
+        for m2, c2 in W.items():
+            s = m1 + m2
+            U2[s] = U2.get(s, 0) + c1 * c2
+        U2[2 * m1] = U2.get(2 * m1, 0) + c1
+    U: dict[int, int] = {}
+    for s, c in U2.items():
+        _require((c & 1) == 0, f"Odd doubled Sym^2 multiplicity at weight {s}: {c}")
+        U[s] = c // 2
+    dp: list[dict[int, int]] = [{0: 1}, {}, {}, {}, {}]
+    for x in range(n + 1):
+        for k in (4, 3, 2, 1):
+            dst = dp[k]
+            for s, cnt in dp[k - 1].items():
+                dst[s + x] = dst.get(s + x, 0) + cnt
+    for s, cnt in dp[4].items():
+        m = s - 2 * n
+        U[m] = U.get(m, 0) - cnt
+    dims: dict[int, int] = {}
+    for K in range(2 * n + 1):
+        d = U.get(K, 0) - U.get(K + 1, 0)
+        _require(d >= 0, f"Negative (2,2) multiplicity at K={K}: {d}")
+        if d > 0:
+            dims[K] = d
+    expected_total_dim = n * (n + 1) * (n + 1) * (n + 2) // 12
+    actual_total_dim = sum((2 * K + 1) * d for K, d in dims.items())
+    _require(
+        actual_total_dim == expected_total_dim,
+        f"Hook-length dimension check failed for S_(2,2)(V_{n}/2): {actual_total_dim} != {expected_total_dim}",
+    )
+    return dims
+
+
 def _dyadic_qd(t_sq: Fraction):
+    _require(t_sq > 0, f"t_sq must be positive, got {t_sq}")
     bl = t_sq.numerator.bit_length() - t_sq.denominator.bit_length()
     m = -(bl // 2)
     q = Fraction(1 << m, 1) if m >= 0 else Fraction(1, 1 << (-m))
@@ -133,13 +196,18 @@ def _dyadic_qd(t_sq: Fraction):
     while d >= 4:
         q /= 2
         d /= 4
-    assert 1 <= d < 4
+    _require(1 <= d < 4, f"Dyadic normalization failed: d={d}")
     return q, d
 
 
 def _parse_frac(s: str) -> Fraction:
-    a, b = s.split("/")
-    return Fraction(int(a), int(b))
+    _require(isinstance(s, str), f"Expected fraction string, got {type(s).__name__}")
+    parts = s.split("/")
+    _require(len(parts) == 2, f"Malformed fraction string: {s!r}")
+    a = int(parts[0])
+    b = int(parts[1])
+    _require(b > 0, f"Fraction denominator must be positive: {s!r}")
+    return Fraction(a, b)
 
 
 def _mat_frac_to_int(M):
@@ -182,7 +250,36 @@ def _int_matmul_AT_B(A, B):
     return _int_matmul(AT, B)
 
 
-def verify_exact_rational_4copy_cert(cert_path: Path, check_pi_idempotent: bool = True) -> dict:
+def _build_pi_prime(n, K, pm, pm_idx_K, q_map, tsq_map):
+    m = len(pm)
+    F_mm = [
+        [
+            (q_map[(K, a, b)] / q_map[(K, ap, bp)])
+            * tsq_map[(K, a, b)]
+            * _s9j(n, n, 2 * a, n, n, 2 * b, 2 * ap, 2 * bp, 2 * K)
+            for (a, b) in pm
+        ]
+        for (ap, bp) in pm
+    ]
+    sgn_K = Fraction(-1 if (K & 1) else 1)
+    one_third = Fraction(1, 3)
+    Pi = [[Fraction(0)] * m for _ in range(m)]
+    for c_i, (a, b) in enumerate(pm):
+        c_sw = pm_idx_K[(b, a)]
+        for r_i in range(m):
+            v1 = F_mm[r_i][c_i] + (Fraction(1) if r_i == c_i else Fraction(0))
+            v2 = F_mm[r_i][c_sw] + (Fraction(1) if r_i == c_sw else Fraction(0))
+            Pi[r_i][c_i] = one_third * (v1 + sgn_K * v2)
+    return Pi
+
+
+def verify_exact_rational_4copy_cert(
+    cert_path: Path,
+    check_pi_idempotent: bool = True,
+    expected_n: int | None = None,
+    expected_t: int | None = None,
+    expected_L_cap: int | None = None,
+) -> dict:
     t0 = time.time()
     print(f"========================================================================", flush=True)
     print(f"PURE-STDLIB ZERO-FLOAT VERIFICATION: {cert_path.name}", flush=True)
@@ -191,31 +288,51 @@ def verify_exact_rational_4copy_cert(cert_path: Path, check_pi_idempotent: bool 
     with gzip.open(cert_path, "rt", encoding="utf-8") as f:
         cert = json.load(f)
 
-    n = cert["n"]
-    t = cert["t"]
-    L_cap = cert["L_cap"]
+    _require(isinstance(cert, dict), "Certificate root must be a JSON object")
+
+    n = _require_int(cert.get("n"), "n")
+    t = _require_int(cert.get("t"), "t")
+    L_cap = _require_int(cert.get("L_cap"), "L_cap")
+    _require(n >= 1, f"n must be >= 1, got {n}")
+    _require(t >= 1, f"t must be >= 1, got {t}")
+    _require(2 * t <= n, f"Invalid parameters: 2*t={2 * t} > n={n}")
+    _require(0 <= L_cap <= 4 * t, f"Invalid L_cap={L_cap} for t={t} (must satisfy 0 <= L_cap <= 4*t)")
+    if expected_n is not None:
+        _require(n == expected_n, f"Certificate n={n} does not match expected n={expected_n}")
+    if expected_t is not None:
+        _require(t == expected_t, f"Certificate t={t} does not match expected t={expected_t}")
+    if expected_L_cap is not None:
+        _require(L_cap == expected_L_cap, f"Certificate L_cap={L_cap} does not match expected L_cap={expected_L_cap}")
+
     N = n + 1
     d_err = 2 * t
-    b_Q_half = cert["b_Q_half"]
-    b_S_half = cert["b_S_half"]
-    b_y = cert["b_y"]
-    b_R = cert["b_R"]
+    b_Q_half = _require_int(cert.get("b_Q_half"), "b_Q_half")
+    b_S_half = _require_int(cert.get("b_S_half"), "b_S_half")
+    b_y = _require_int(cert.get("b_y"), "b_y")
+    b_R = _require_int(cert.get("b_R"), "b_R")
+    _require(b_Q_half >= 0 and b_S_half >= 0 and b_y >= 0 and b_R >= 0, "Scaling exponents must be non-negative")
 
     A_minus = [a for a in range(N) if (n - a) % 2 == 1]
     A_minus_set = set(A_minus)
     A_plus = [a for a in range(N) if (n - a) % 2 == 0]
+    A_plus_set = set(A_plus)
+    _require(len(A_minus) > 0, f"Empty A_minus for n={n}")
     max_K = 2 * max(A_minus)
 
-    y_tr_m = _parse_frac(cert["y_tr_m"])
-    y_tr_p = _parse_frac(cert["y_tr_p"])
+    y_tr_m = _parse_frac(cert.get("y_tr_m"))
+    y_tr_p = _parse_frac(cert.get("y_tr_p"))
+    _require(isinstance(cert.get("y_det"), list), "y_det must be a list")
+    _require(isinstance(cert.get("y_m"), list), "y_m must be a list")
+    _require(isinstance(cert.get("lam"), list), "lam must be a list")
     y_det = [_parse_frac(s) for s in cert["y_det"]]
     y_m = [_parse_frac(s) for s in cert["y_m"]]
     lam = [_parse_frac(s) for s in cert["lam"]]
 
-    assert len(y_det) == d_err and len(y_m) == len(A_minus)
+    _require(len(y_det) == d_err, f"len(y_det)={len(y_det)} != d_err={d_err}")
+    _require(len(y_m) == len(A_minus), f"len(y_m)={len(y_m)} != |A_minus|={len(A_minus)}")
     yb = y_tr_m + 3 * y_tr_p
-    assert yb < 0, f"y^T b >= 0: {yb}"
-    assert all(v >= 0 for v in lam), "Negative scalar multiplier lam"
+    _require(yb < 0, f"y^T b >= 0: {yb}")
+    _require(all(v >= 0 for v in lam), "Negative scalar multiplier lam")
 
     f_mat = [[Fraction(0)] * N for _ in range(N)]
     M_mat = [[Fraction(0)] * N for _ in range(N)]
@@ -242,7 +359,8 @@ def verify_exact_rational_4copy_cert(cert_path: Path, check_pi_idempotent: bool 
     n_ineq_v = N
     n_ineq_A = N - 1
     n_ineq_B = N - 1 - d_err
-    assert len(lam) == n_ineq_v + n_ineq_A + n_ineq_B + N
+    expected_n_lam = n_ineq_v + n_ineq_A + n_ineq_B + N
+    _require(len(lam) == expected_n_lam, f"len(lam)={len(lam)} != {expected_n_lam}")
     for a in range(N):
         acc = (-y_m[A_minus.index(a)] + y_tr_m) if a in A_minus_set else y_tr_p
         for l in range(1, d_err + 1):
@@ -257,7 +375,7 @@ def verify_exact_rational_4copy_cert(cert_path: Path, check_pi_idempotent: bool 
         p += n_ineq_B
         for l in range(N):
             acc -= Msh_f[l][a] * lam[p + l]
-        assert acc == Fraction(0), f"stat_v[{a}] != 0: {acc}"
+        _require(acc == Fraction(0), f"stat_v[{a}] != 0: {acc}")
     print(
         f"  [1] Exact scalar check passed ({time.time()-t0:.2f}s): y^T b < 0, "
         f"all {len(lam)} lam >= 0, stat_v[0..{n}] == 0/1 identically.",
@@ -274,40 +392,107 @@ def verify_exact_rational_4copy_cert(cert_path: Path, check_pi_idempotent: bool 
             K_all.append(K)
             pairs_minus[K] = pm
             pairs_plus[K] = [(ap, bp) for ap in A_plus for bp in A_plus if abs(ap - bp) <= K <= ap + bp]
+    K_all_set = set(K_all)
 
-    assert len(cert["Q_blocks"]) == len(K_all)
+    # Mandatory, unconditional upfront structural validation of Q_blocks and S_blocks
+    # against exact SU(2) representation theory: S_{(2,2)}(V_{n/2}) = Sym^2(wedge^2 V) (-) wedge^4 V.
+    expected_S_dims = expected_22_sector_dims(n)
+    _require(len(expected_S_dims) > 0, f"Expected non-empty (2,2) Young sector for n={n}")
+    _require(
+        set(expected_S_dims.keys()).issubset(K_all_set),
+        "Internal error: (2,2) spins not subset of K_all",
+    )
+
+    s_blocks = cert.get("S_blocks")
+    _require(isinstance(s_blocks, list), "S_blocks must be a list")
+    _require(
+        len(s_blocks) == len(expected_S_dims),
+        f"S_blocks count mismatch: got {len(s_blocks)}, expected {len(expected_S_dims)} "
+        f"for S_(2,2)(V_{n}/2)",
+    )
+    seen_S_K: set[int] = set()
+    for blk_idx, blk in enumerate(s_blocks):
+        _require(isinstance(blk, dict), f"S_blocks[{blk_idx}] must be a dict")
+        K = _require_int(blk.get("K"), f"S_blocks[{blk_idx}].K")
+        m = _require_int(blk.get("m"), f"S_blocks[{blk_idx}].m")
+        d = _require_int(blk.get("d"), f"S_blocks[{blk_idx}].d")
+        _require(K in expected_S_dims, f"Unexpected spin K={K} in S_blocks")
+        _require(K not in seen_S_K, f"Duplicate spin K={K} in S_blocks")
+        seen_S_K.add(K)
+        _require(m == len(pairs_minus[K]), f"S_{K} m={m} != expected {len(pairs_minus[K])}")
+        _require(d == expected_S_dims[K] and d > 0, f"S_{K} d={d} != expected {expected_S_dims[K]}")
+        R_seed = blk.get("R_seed_ints")
+        _require(isinstance(R_seed, list) and len(R_seed) == m, f"S_{K} R_seed_ints must have {m} rows")
+        for r_idx, row in enumerate(R_seed):
+            _require(
+                isinstance(row, list) and len(row) == d,
+                f"S_{K} R_seed_ints[{r_idx}] must have length {d}",
+            )
+            for v in row:
+                _require_int(v, f"S_{K}.R_seed_ints[{r_idx}]")
+        l_lo = blk.get("L_lower_ints")
+        expected_tri = d * (d + 1) // 2
+        _require(
+            isinstance(l_lo, list) and len(l_lo) == expected_tri,
+            f"S_{K} L_lower_ints length mismatch: got {len(l_lo) if isinstance(l_lo, list) else None}, "
+            f"expected {expected_tri}",
+        )
+        for v in l_lo:
+            _require_int(v, f"S_{K}.L_lower_ints")
+    _require(
+        seen_S_K == set(expected_S_dims.keys()),
+        f"S_blocks spin set mismatch: missing {sorted(set(expected_S_dims.keys()) - seen_S_K)}",
+    )
+
+    q_blocks = cert.get("Q_blocks")
+    _require(isinstance(q_blocks, list), "Q_blocks must be a list")
+    _require(
+        len(q_blocks) == len(K_all),
+        f"Q_blocks count mismatch: got {len(q_blocks)}, expected {len(K_all)}",
+    )
     Q_ints_by_K = {}
     tot_Q_piv = 0
     min_Q_sdd_int = None
     scale_Q = 1 << (2 * b_Q_half)
 
-    for blk in cert["Q_blocks"]:
-        K = blk["K"]
-        m = blk["m"]
-        assert m == len(pairs_minus[K])
+    for blk_idx, blk in enumerate(q_blocks):
+        _require(isinstance(blk, dict), f"Q_blocks[{blk_idx}] must be a dict")
+        K = _require_int(blk.get("K"), f"Q_blocks[{blk_idx}].K")
+        m = _require_int(blk.get("m"), f"Q_blocks[{blk_idx}].m")
+        _require(K in K_all_set, f"Unexpected spin K={K} in Q_blocks")
+        _require(K not in Q_ints_by_K, f"Duplicate spin K={K} in Q_blocks")
+        _require(m == len(pairs_minus[K]), f"Q_{K} m={m} != expected {len(pairs_minus[K])}")
+        expected_tri = m * (m + 1) // 2
+
+        q_up = blk.get("Q_upper_ints")
+        _require(
+            isinstance(q_up, list) and len(q_up) == expected_tri,
+            f"Q_{K} Q_upper_ints length mismatch: expected {expected_tri}",
+        )
         Q_int = [[0] * m for _ in range(m)]
         idx = 0
-        q_up = blk["Q_upper_ints"]
         for r in range(m):
             for c in range(r, m):
-                v = q_up[idx]
+                v = _require_int(q_up[idx], f"Q_{K}.Q_upper_ints[{idx}]")
                 Q_int[r][c] = Q_int[c][r] = v
                 idx += 1
-        assert idx == len(q_up)
 
+        l_lo = blk.get("L_lower_ints")
+        _require(
+            isinstance(l_lo, list) and len(l_lo) == expected_tri,
+            f"Q_{K} L_lower_ints length mismatch: expected {expected_tri}",
+        )
         L_int = [[0] * m for _ in range(m)]
         idx = 0
-        l_lo = blk["L_lower_ints"]
         for r in range(m):
             for c in range(r + 1):
-                L_int[r][c] = l_lo[idx]
+                L_int[r][c] = _require_int(l_lo[idx], f"Q_{K}.L_lower_ints[{idx}]")
                 idx += 1
-        assert idx == len(l_lo)
 
         for i in range(m):
             Li = L_int[i]
             R_ii = Q_int[i][i] - sum(Li[k] * Li[k] for k in range(i + 1))
-            assert R_ii > 0, f"Q_{K} R_ii <= 0 at row {i}"
+            _require(R_ii > 0, f"Q_{K} R_ii <= 0 at row {i}: {R_ii}")
             off_sum = 0
             for j in range(m):
                 if j == i:
@@ -316,11 +501,16 @@ def verify_exact_rational_4copy_cert(cert_path: Path, check_pi_idempotent: bool 
                 km = i if i < j else j
                 off_sum += abs(Q_int[i][j] - sum(Li[k] * Lj[k] for k in range(km + 1)))
             marg = R_ii - off_sum
-            assert marg > 0, f"Q_{K} not strictly diag dominant at row {i}: marg={marg}"
+            _require(marg > 0, f"Q_{K} not strictly diag dominant at row {i}: marg={marg}")
             if min_Q_sdd_int is None or marg < min_Q_sdd_int:
                 min_Q_sdd_int = marg
         Q_ints_by_K[K] = Q_int
         tot_Q_piv += m
+
+    _require(
+        set(Q_ints_by_K.keys()) == K_all_set,
+        f"Q_blocks spin set mismatch: missing {sorted(K_all_set - set(Q_ints_by_K.keys()))}",
+    )
 
     print(
         f"  [2] All {len(K_all)} Q_K blocks ({tot_Q_piv} pivots) verified exact int L_Q L_Q^T + SDD "
@@ -352,18 +542,52 @@ def verify_exact_rational_4copy_cert(cert_path: Path, check_pi_idempotent: bool 
                 d_map[(K, a, b)] = dv
 
     pm_idx = {K: {p: i for i, p in enumerate(pairs_minus[K])} for K in K_all}
+
+    # Algebraic cross-check: every spin K in K_all omitted from expected_S_dims has Pi'_K == 0 identically.
+    for K in K_all:
+        if K not in expected_S_dims:
+            Pi_zero = _build_pi_prime(n, K, pairs_minus[K], pm_idx[K], q_map, tsq_map)
+            for r_i, row in enumerate(Pi_zero):
+                for c_i, val in enumerate(row):
+                    _require(val == 0, f"Omitted spin K={K} has nonzero Pi'_K[{r_i},{c_i}] = {val}")
+
     C_Z = {K: [[Fraction(0)] * len(pairs_minus[K]) for _ in range(len(pairs_minus[K]))] for K in K_all}
 
     for K in K_all:
         for idx, (a, b) in enumerate(pairs_minus[K]):
             C_Z[K][idx][idx] += y_m[A_minus.index(a)] * (2 * K + 1) * d_map[(K, a, b)]
 
+    kl4_meta = cert.get("kl4_meta")
+    kl4_y_ints = cert.get("kl4_y_ints")
+    _require(isinstance(kl4_meta, list), "kl4_meta must be a list")
+    _require(isinstance(kl4_y_ints, list), "kl4_y_ints must be a list")
+    _require(
+        len(kl4_meta) == len(kl4_y_ints),
+        f"kl4_meta/kl4_y_ints length mismatch: {len(kl4_meta)} != {len(kl4_y_ints)}",
+    )
+
     scale_y = 1 << b_y
     kl_by_Laap = {}
-    for meta, y_int in zip(cert["kl4_meta"], cert["kl4_y_ints"]):
-        l1, l2, L, a, ap, ds_str = meta
-        assert 0 <= l1 <= d_err and 0 <= l2 <= d_err and abs(l1 - l2) <= L <= min(L_cap, l1 + l2)
-        assert a in A_minus_set and ap in A_plus and abs(a - ap) <= L <= a + ap
+    for kl_idx, (meta, y_int) in enumerate(zip(kl4_meta, kl4_y_ints)):
+        _require_int(y_int, f"kl4_y_ints[{kl_idx}]")
+        _require(
+            isinstance(meta, (list, tuple)) and len(meta) == 6,
+            f"kl4_meta[{kl_idx}] must have length 6",
+        )
+        l1 = _require_int(meta[0], f"kl4_meta[{kl_idx}].l1")
+        l2 = _require_int(meta[1], f"kl4_meta[{kl_idx}].l2")
+        L = _require_int(meta[2], f"kl4_meta[{kl_idx}].L")
+        a = _require_int(meta[3], f"kl4_meta[{kl_idx}].a")
+        ap = _require_int(meta[4], f"kl4_meta[{kl_idx}].ap")
+        ds_str = meta[5]
+        _require(
+            0 <= l1 <= d_err and 0 <= l2 <= d_err and abs(l1 - l2) <= L <= min(L_cap, l1 + l2),
+            f"Invalid KL4 tensor ranks at index {kl_idx}: (l1={l1}, l2={l2}, L={L})",
+        )
+        _require(
+            a in A_minus_set and ap in A_plus_set and abs(a - ap) <= L <= a + ap,
+            f"Invalid KL4 spins at index {kl_idx}: (a={a}, ap={ap}, L={L})",
+        )
         w = Fraction(y_int, scale_y) * _parse_frac(ds_str)
         kl_by_Laap.setdefault((L, a, ap), []).append((l1, l2, w))
 
@@ -397,7 +621,7 @@ def verify_exact_rational_4copy_cert(cert_path: Path, check_pi_idempotent: bool 
     )
 
     t_klb = time.time()
-    S_K_set = {blk["K"] for blk in cert["S_blocks"]}
+    S_K_set = set(expected_S_dims.keys())
     for K in K_all:
         if K not in S_K_set:
             continue
@@ -552,40 +776,25 @@ def verify_exact_rational_4copy_cert(cert_path: Path, check_pi_idempotent: bool 
     tot_S_piv = 0
     min_S_sdd_frac = None
 
-    for blk in cert["S_blocks"]:
+    for blk in s_blocks:
         K = blk["K"]
         m = blk["m"]
         d = blk["d"]
         pm = pairs_minus[K]
-        assert m == len(pm)
-        F_mm = [
-            [
-                (q_map[(K, a, b)] / q_map[(K, ap, bp)])
-                * tsq_map[(K, a, b)]
-                * _s9j(n, n, 2 * a, n, n, 2 * b, 2 * ap, 2 * bp, 2 * K)
-                for (a, b) in pm
-            ]
-            for (ap, bp) in pm
-        ]
-        sgn_K = Fraction(-1 if (K & 1) else 1)
-        one_third = Fraction(1, 3)
-        Pi = [[Fraction(0)] * m for _ in range(m)]
-        for c_i, (a, b) in enumerate(pm):
-            c_sw = pm_idx[K][(b, a)]
-            for r_i in range(m):
-                v1 = F_mm[r_i][c_i] + (Fraction(1) if r_i == c_i else Fraction(0))
-                v2 = F_mm[r_i][c_sw] + (Fraction(1) if r_i == c_sw else Fraction(0))
-                Pi[r_i][c_i] = one_third * (v1 + sgn_K * v2)
+        Pi = _build_pi_prime(n, K, pm, pm_idx[K], q_map, tsq_map)
 
         tr_Pi = sum(Pi[i][i] for i in range(m))
-        assert tr_Pi == Fraction(d), f"Tr(Pi'_{K}) = {tr_Pi} != {d}"
+        _require(tr_Pi == Fraction(d), f"Tr(Pi'_{K}) = {tr_Pi} != {d}")
 
         Pi_int, dPi = _mat_frac_to_int(Pi)
         if check_pi_idempotent:
             Pi2_int = _int_matmul(Pi_int, Pi_int)
             for i in range(m):
                 for j in range(m):
-                    assert Pi2_int[i][j] == dPi * Pi_int[i][j], f"Pi'_{K}^2 != Pi'_{K} at ({i},{j})"
+                    _require(
+                        Pi2_int[i][j] == dPi * Pi_int[i][j],
+                        f"Pi'_{K}^2 != Pi'_{K} at ({i},{j})",
+                    )
 
         R_int = blk["R_seed_ints"]
         V_int = _int_matmul(Pi_int, R_int)
@@ -606,13 +815,13 @@ def verify_exact_rational_4copy_cert(cert_path: Path, check_pi_idempotent: bool 
             for c in range(r + 1):
                 L_int[r][c] = l_lo[idx]
                 idx += 1
-        assert idx == len(l_lo)
+        _require(idx == len(l_lo), f"S_{K} L_lower_ints length mismatch")
 
         for i in range(d):
             Li = L_int[i]
             ll_ii = sum(Li[k] * Li[k] for k in range(i + 1))
             R_ii = S_int[i][i] * scale_S - ll_ii * den_S
-            assert R_ii > 0, f"S_{K} R_ii <= 0 at row {i}"
+            _require(R_ii > 0, f"S_{K} R_ii <= 0 at row {i}: {R_ii}")
             off_sum = 0
             for j in range(d):
                 if j == i:
@@ -622,15 +831,21 @@ def verify_exact_rational_4copy_cert(cert_path: Path, check_pi_idempotent: bool 
                 ll_ij = sum(Li[k] * Lj[k] for k in range(km + 1))
                 off_sum += abs(S_int[i][j] * scale_S - ll_ij * den_S)
             marg = R_ii - off_sum
-            assert marg > 0, f"S_{K} not strictly diag dominant at row {i}"
+            _require(marg > 0, f"S_{K} not strictly diag dominant at row {i}: marg={marg}")
             m_frac = Fraction(marg, den_S * scale_S)
             if min_S_sdd_frac is None or m_frac < min_S_sdd_frac:
                 min_S_sdd_frac = m_frac
         tot_S_piv += d
 
+    expected_tot_S_piv = sum(expected_S_dims.values())
+    _require(
+        tot_S_piv == expected_tot_S_piv,
+        f"Total S pivot count mismatch: {tot_S_piv} != {expected_tot_S_piv}",
+    )
+
     dt = time.time() - t0
     print(
-        f"  [4] All {len(cert['S_blocks'])} S_K blocks ({tot_S_piv} pivots) verified exact int L_S L_S^T + SDD "
+        f"  [4] All {len(s_blocks)} S_K blocks ({tot_S_piv} pivots) verified exact int L_S L_S^T + SDD "
         f"in {time.time()-t_s:.2f}s (min SDD margin > 0).",
         flush=True,
     )
@@ -640,10 +855,10 @@ def verify_exact_rational_4copy_cert(cert_path: Path, check_pi_idempotent: bool 
         "t": t,
         "L_cap": L_cap,
         "n_lam": len(lam),
-        "n_kl4_nonzero": len(cert["kl4_y_ints"]),
+        "n_kl4_nonzero": len(kl4_y_ints),
         "n_Q_blocks": len(K_all),
         "tot_Q_pivots": tot_Q_piv,
-        "n_S_blocks": len(cert["S_blocks"]),
+        "n_S_blocks": len(s_blocks),
         "tot_S_pivots": tot_S_piv,
         "wall_time_s": round(dt, 2),
     }
@@ -655,24 +870,35 @@ def main():
     parser.add_argument("--control", action="store_true", help="Verify the fast t=2, n=18 control certificate (~13s).")
     parser.add_argument("--n35", action="store_true", help="Verify n=35, t=3 certificate (~13 min).")
     parser.add_argument("--n36", action="store_true", help="Verify n=36, t=3 certificate (~16 min).")
+    parser.add_argument("--expected-n", type=int, default=None, help="Bind expected n for positional cert paths.")
+    parser.add_argument("--expected-t", type=int, default=None, help="Bind expected t for positional cert paths.")
+    parser.add_argument("--expected-L-cap", type=int, default=None, help="Bind expected L_cap for positional cert paths.")
     args = parser.parse_args()
 
     cert_dir = Path(__file__).resolve().parent.parent / "certificates"
-    paths = [Path(p) for p in args.certs]
+    jobs: list[tuple[Path, int | None, int | None, int | None]] = [
+        (Path(p), args.expected_n, args.expected_t, args.expected_L_cap) for p in args.certs
+    ]
     if args.control:
-        paths.append(cert_dir / "exact_rational_4copy_cert_n18_t2.json.gz")
+        jobs.append((cert_dir / "exact_rational_4copy_cert_n18_t2.json.gz", 18, 2, 8))
     if args.n35:
-        paths.append(cert_dir / "exact_rational_4copy_cert_n35_t3.json.gz")
+        jobs.append((cert_dir / "exact_rational_4copy_cert_n35_t3.json.gz", 35, 3, 12))
     if args.n36:
-        paths.append(cert_dir / "exact_rational_4copy_cert_n36_t3.json.gz")
-    if not paths:
-        paths = [
-            cert_dir / "exact_rational_4copy_cert_n35_t3.json.gz",
-            cert_dir / "exact_rational_4copy_cert_n36_t3.json.gz",
+        jobs.append((cert_dir / "exact_rational_4copy_cert_n36_t3.json.gz", 36, 3, 12))
+    if not jobs:
+        jobs = [
+            (cert_dir / "exact_rational_4copy_cert_n35_t3.json.gz", 35, 3, 12),
+            (cert_dir / "exact_rational_4copy_cert_n36_t3.json.gz", 36, 3, 12),
         ]
 
-    for p in paths:
-        verify_exact_rational_4copy_cert(p, check_pi_idempotent=True)
+    for p, exp_n, exp_t, exp_L in jobs:
+        verify_exact_rational_4copy_cert(
+            p,
+            check_pi_idempotent=True,
+            expected_n=exp_n,
+            expected_t=exp_t,
+            expected_L_cap=exp_L,
+        )
 
 
 if __name__ == "__main__":

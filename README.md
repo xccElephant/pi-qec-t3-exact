@@ -13,7 +13,7 @@ We rigorously establish that the exact minimum physical block length of a fully 
 
 $$n_{\min}^{\mathrm{PI}}(3) = 37.$$
 
-This resolves the $t = 3$ case of Conjecture 3.1 of Bond, Minář, Ozols, Safavi-Naini, and Visnevskyi (`arXiv:2603.10981`), predicting $n_{\min}^{\mathrm{PI}}(t) = 3t^2 + 3t + 1$, and closes the entire previously open interval $13 \le n_{\min}^{\mathrm{PI}}(3) \le 43$ (quantum Singleton bound $13$ versus Aydin–Alekseyev–Barg 2024 explicit $43$-qubit code).
+This resolves the $t = 3$ case of Conjecture 3.1 of Bond, Minář, Ozols, Safavi-Naini, and Visnevskyi (`arXiv:2603.10981v1`), predicting $n_{\min}^{\mathrm{PI}}(t) = 3t^2 + 3t + 1$, and closes the entire previously open interval $13 \le n_{\min}^{\mathrm{PI}}(3) \le 43$ (quantum Singleton bound $13$ versus Aydin–Alekseyev–Barg 2024 explicit $43$-qubit code).
 
 All claims hold over arbitrary complex Dicke amplitudes, both parities of $n$, and degenerate (impure, $c(E) \neq 0$) codes, with **zero floating-point trust** across all $37$ block lengths:
 
@@ -35,25 +35,31 @@ Requires only Python 3.12+ (**zero third-party packages** — no `numpy`, no `sc
 # 1. Verify SHA-256 checksums of all certificates, scripts, and paper files
 sha256sum -c SHA256SUMS.txt
 
-# 2. Fast exact verification (~38s):
+# 2. Run 4-copy soundness negative regression suite under both -I and -O
+#    (verifies crafted n=7, t=1 empty-S-block counterexample and tampered blocks are rejected)
+python3 -I scripts/test_4copy_negative_regressions.py
+python3 -O scripts/test_4copy_negative_regressions.py
+
+# 3. Fast exact verification (~42s, safe under -O):
 #    - All 20 scalar LP certificates (n = 13..32)
 #    - Both 3-copy SU(2)+PPT LDL^T certificates (n = 33, 34)
 #    - Both Banach/Krawczyk existence certificates + 84-class Pauli Q-span (n = 37)
 #    - Full 4-copy verifier check on the t = 2 control (n = 18) + n = 35, 36 cert integrity
-python3 scripts/verify_all.py --fast
+python3 -I -O scripts/verify_all.py --fast
 
-# 3. Full exact verification across EVERY length n = 13..37:
+# 4. Full exact verification across EVERY length n = 13..37:
 #    - Parallel mode runs n = 35 and n = 36 concurrently (~16 min on 2 cores)
-python3 scripts/verify_all.py --parallel
+python3 -I -O scripts/verify_all.py --parallel
 ```
 
-Individual verifiers can also be invoked directly:
-- `python3 scripts/verify_scalar_lp_13_32.py` (`~0.2s`)
-- `python3 scripts/verify_3copy_n33_n34.py` (`~22s`)
-- `python3 scripts/verify_n37_existence.py` (`< 1s`)
-- `python3 scripts/verify_4copy_n35_n36.py --control` (`~15s`, `n = 18, t = 2` validation)
-- `python3 scripts/verify_4copy_n35_n36.py --n35` (`~13.2 min`)
-- `python3 scripts/verify_4copy_n35_n36.py --n36` (`~15.7 min`)
+Individual verifiers can also be invoked directly (all checks are unconditional and never rely on `assert`):
+- `python3 -I -O scripts/verify_scalar_lp_13_32.py` (`~0.2s`)
+- `python3 -I -O scripts/verify_3copy_n33_n34.py` (`~24s`)
+- `python3 -I -O scripts/verify_n37_existence.py` (`< 1s`)
+- `python3 -I -O scripts/test_4copy_negative_regressions.py` (`~35s`)
+- `python3 -I -O scripts/verify_4copy_n35_n36.py --control` (`~16s`, `n = 18, t = 2` validation)
+- `python3 -I -O scripts/verify_4copy_n35_n36.py --n35` (`~13 min`)
+- `python3 -I -O scripts/verify_4copy_n35_n36.py --n36` (`~16 min`)
 
 ---
 
@@ -95,8 +101,8 @@ Every file in `certificates/` is compact gzipped JSON well under GitHub's 100 MB
 | `certificates/exact_rational_cert_n37_t3_compact.json.gz` | `2.2 KB` | `babd8f9a8e555ebfa6c0cf7e057be61a78e456fe33900534a768fd87d52a634d` |
 | `certificates/exact_rational_cert_n37_t3.json.gz` | `3.7 KB` | `b3f4b1eb216bc7326be1b825f4216a8fc9dc8a581dc19d161ac63ba58d9f403c` |
 | `certificates/exact_rational_4copy_cert_n18_t2.json.gz` | `179.2 KB` | `5adbbe28ebaf2551b5200fd5d7bb10ff579be7f0e51590382f61aea9962eb0b3` |
-| `paper/paper.tex` | `53.0 KB` | `dae257646881ee118be93a712cbe861bbbe4343c6b651bc02c6b3c40f7273452` |
-| `paper/paper.pdf` | `456.7 KB` | `e274927761da75e7a34de819b30c0e29c07a08965aa68da5237cc64b95cdfc92` |
+| `paper/paper.tex` | `54.4 KB` | `86a12f7867305ed6808c3bb2cf257041c06284b65b8246bcf19cabd9395556d5` |
+| `paper/paper.pdf` | `450.2 KB` | `22fc32163b3b48efbaf198b8bbd77236ae2d564ba8fce3808bf878296310b195` |
 
 ---
 
@@ -115,8 +121,8 @@ See [`CITATION.cff`](CITATION.cff) or cite:
   year         = {2026},
   month        = dec,
   howpublished = {\url{https://github.com/xccElephant/pi-qec-t3-exact}},
-  doi          = {10.5281/zenodo.25003938},
-  note         = {Preprint, exact rational certificates, and Lean 4.36.0 formalization, v1.0.0; aiXiv:2612.02960}
+  doi          = {10.5281/zenodo.25003937},
+  note         = {Preprint, exact rational certificates, and Lean 4.36.0 formalization, v2.0.0; aiXiv:2612.02960}
 }
 ```
 

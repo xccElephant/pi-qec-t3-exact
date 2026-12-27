@@ -79,6 +79,11 @@ def _srac(j1: int, j2: int, j3: int, j4: int, j5: int, j6: int) -> Fraction:
     return s
 
 
+def _require(cond: bool, msg: str) -> None:
+    if not cond:
+        raise ValueError(msg)
+
+
 def _dyadic_qd(t_sq: Fraction):
     bl = t_sq.numerator.bit_length() - t_sq.denominator.bit_length()
     m = -(bl // 2)
@@ -90,7 +95,7 @@ def _dyadic_qd(t_sq: Fraction):
     while d >= 4:
         q /= 2
         d /= 4
-    assert 1 <= d < 4
+    _require(1 <= d < 4, f"Dyadic normalization failed: d={d}")
     return q, d
 
 
@@ -103,7 +108,7 @@ def _check_ldlt_pos(M):
         for k in range(j):
             if L[j][k] != 0:
                 dj -= L[j][k] * L[j][k] * D[k]
-        assert dj > 0, f"Non-positive LDL^T pivot at col {j}: {dj}"
+        _require(dj > 0, f"Non-positive LDL^T pivot at col {j}: {dj}")
         D[j] = dj
         L[j][j] = Fraction(1)
         inv = Fraction(1) / dj
@@ -116,7 +121,12 @@ def _check_ldlt_pos(M):
     return D
 
 
-def verify_3copy_cert(cert_path: Path) -> None:
+def verify_3copy_cert(
+    cert_path: Path,
+    expected_n: int | None = None,
+    expected_t: int | None = None,
+    expected_K: int | None = None,
+) -> None:
     t0 = time.time()
     with gzip.open(cert_path, "rt", encoding="utf-8") as f:
         cert = json.load(f)
@@ -124,7 +134,13 @@ def verify_3copy_cert(cert_path: Path) -> None:
     n = cert["n"]
     t = cert["t"]
     K = cert["K"]
-    assert K == 2
+    _require(K == 2, f"Expected K == 2, got {K}")
+    if expected_n is not None:
+        _require(n == expected_n, f"Certificate n={n} != expected n={expected_n}")
+    if expected_t is not None:
+        _require(t == expected_t, f"Certificate t={t} != expected t={expected_t}")
+    if expected_K is not None:
+        _require(K == expected_K, f"Certificate K={K} != expected K={expected_K}")
     N = n + 1
     d_err = 2 * t
     den = cert["round_den"]
@@ -195,19 +211,20 @@ def verify_3copy_cert(cert_path: Path) -> None:
 
     y0 = Fraction(cert["y0_num"], den)
     rhs = y0 * Fraction(K ** 3)
-    assert rhs < 0, f"y^T b >= 0: {rhs}"
+    _require(rhs < 0, f"y^T b >= 0: {rhs}")
 
     lam = [Fraction(v, den) for v in cert["lam_nums"]]
-    assert len(lam) == 3 * N
-    assert all(v >= 0 for v in lam), "Negative scalar multiplier"
+    _require(len(lam) == 3 * N, f"len(lam)={len(lam)} != {3 * N}")
+    _require(all(v >= 0 for v in lam), "Negative scalar multiplier")
 
     Q_by_key = {}
     q_piv_total = 0
     min_q = None
     for blk in cert["Q_blocks"]:
         J2, par, m_p = blk["J2"], blk["par"], blk["m_p"]
+        _require((J2, par) not in Q_by_key, f"Duplicate Q block {(J2, par)}")
         par_list = [a for a in I_J[J2] if (a % 2 == (0 if par == "even" else 1))]
-        assert len(par_list) == m_p
+        _require(len(par_list) == m_p, f"Q block {(J2, par)} size mismatch: {m_p} != {len(par_list)}")
         Qm = [[Fraction(0)] * m_p for _ in range(m_p)]
         idx = 0
         for r in range(m_p):
@@ -215,7 +232,7 @@ def verify_3copy_cert(cert_path: Path) -> None:
                 v = Fraction(blk["upper_tri_nums"][idx], den)
                 Qm[r][c] = Qm[c][r] = v
                 idx += 1
-        assert idx == len(blk["upper_tri_nums"])
+        _require(idx == len(blk["upper_tri_nums"]), f"Q block {(J2, par)} upper_tri_nums length mismatch")
         pivs = _check_ldlt_pos(Qm)
         q_piv_total += len(pivs)
         pmin = min(pivs)
@@ -228,10 +245,14 @@ def verify_3copy_cert(cert_path: Path) -> None:
         for idx, a in enumerate(I_J[J2]):
             C_Z[J2][idx][idx] += y0 * (J2 + 1) * d_map[(J2, a)]
 
+    _require(
+        len(cert["eq13_meta"]) == len(cert["y_eq13_nums"]),
+        f"eq13_meta/y_eq13_nums length mismatch: {len(cert['eq13_meta'])} != {len(cert['y_eq13_nums'])}",
+    )
     for meta, y_num in zip(cert["eq13_meta"], cert["y_eq13_nums"]):
         l, a, b, ds_str = meta
-        assert 0 <= l <= d_err, f"Invalid detection rank l={l} > 2t={d_err}"
-        assert 0 <= a <= n and 0 <= b <= n and abs(a - b) <= l <= a + b
+        _require(0 <= l <= d_err, f"Invalid detection rank l={l} > 2t={d_err}")
+        _require(0 <= a <= n and 0 <= b <= n and abs(a - b) <= l <= a + b, f"Invalid eq13 spins {(l, a, b)}")
         if y_num == 0:
             continue
         ds_a, ds_b = ds_str.split("/")

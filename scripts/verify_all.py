@@ -23,23 +23,56 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 from verify_scalar_lp_13_32 import verify_scalar_lp_13_32
 from verify_3copy_n33_n34 import verify_3copy_cert
-from verify_4copy_n35_n36 import verify_exact_rational_4copy_cert
+from verify_4copy_n35_n36 import expected_22_sector_dims, verify_exact_rational_4copy_cert
 from verify_n37_existence import verify_banach_krawczyk_cert, verify_pauli_q_span
 
 
-def _verify_4copy_worker(cert_path_str: str) -> dict:
-    return verify_exact_rational_4copy_cert(Path(cert_path_str), check_pi_idempotent=True)
+def _require(cond: bool, msg: str) -> None:
+    if not cond:
+        raise ValueError(msg)
 
 
-def _check_4copy_cert_integrity(cert_path: Path, expected_n: int) -> None:
+def _verify_4copy_worker(cert_path_str: str, expected_n: int, expected_t: int, expected_L_cap: int) -> dict:
+    return verify_exact_rational_4copy_cert(
+        Path(cert_path_str),
+        check_pi_idempotent=True,
+        expected_n=expected_n,
+        expected_t=expected_t,
+        expected_L_cap=expected_L_cap,
+    )
+
+
+def _check_4copy_cert_integrity(cert_path: Path, expected_n: int, expected_t: int = 3, expected_L_cap: int = 12) -> None:
     with gzip.open(cert_path, "rt", encoding="utf-8") as f:
         cert = json.load(f)
-    assert cert["n"] == expected_n and cert["t"] == 3 and cert["L_cap"] == 12
-    assert len(cert["kl4_meta"]) == len(cert["kl4_y_ints"]) > 16000
-    assert len(cert["Q_blocks"]) >= 69 and len(cert["S_blocks"]) >= 67
+    _require(isinstance(cert, dict), f"{cert_path.name}: root must be a dict")
+    _require(
+        cert.get("n") == expected_n and cert.get("t") == expected_t and cert.get("L_cap") == expected_L_cap,
+        f"{cert_path.name}: parameter mismatch (got n={cert.get('n')}, t={cert.get('t')}, L_cap={cert.get('L_cap')})",
+    )
+    kl4_meta = cert.get("kl4_meta")
+    kl4_y_ints = cert.get("kl4_y_ints")
+    _require(
+        isinstance(kl4_meta, list) and isinstance(kl4_y_ints, list) and len(kl4_meta) == len(kl4_y_ints) > 16000,
+        f"{cert_path.name}: invalid kl4_meta / kl4_y_ints lengths",
+    )
+    A_minus = [a for a in range(expected_n + 1) if (expected_n - a) % 2 == 1]
+    expected_Q_K = {
+        K
+        for K in range(2 * max(A_minus) + 1)
+        if any(abs(a - b) <= K <= a + b for a in A_minus for b in A_minus)
+    }
+    expected_S_dims = expected_22_sector_dims(expected_n)
+    q_blocks = cert.get("Q_blocks")
+    s_blocks = cert.get("S_blocks")
+    _require(isinstance(q_blocks, list) and len(q_blocks) == len(expected_Q_K), f"{cert_path.name}: Q_blocks count mismatch")
+    _require({b["K"] for b in q_blocks} == expected_Q_K, f"{cert_path.name}: Q_blocks spin set mismatch")
+    _require(isinstance(s_blocks, list) and len(s_blocks) == len(expected_S_dims), f"{cert_path.name}: S_blocks count mismatch")
+    _require({b["K"]: b["d"] for b in s_blocks} == expected_S_dims, f"{cert_path.name}: S_blocks spin/dim mismatch")
     print(
         f"[PASS] Integrity check ({cert_path.name}): n={cert['n']}, t={cert['t']}, L<={cert['L_cap']}, "
-        f"kl4={len(cert['kl4_y_ints'])}, Q_blocks={len(cert['Q_blocks'])}, S_blocks={len(cert['S_blocks'])}.",
+        f"kl4={len(kl4_y_ints)}, Q_blocks={len(q_blocks)}, S_blocks={len(s_blocks)} "
+        f"(tot S dim={sum(expected_S_dims.values())}).",
         flush=True,
     )
 
@@ -63,8 +96,8 @@ def main():
     verify_scalar_lp_13_32(CERT_DIR / "exact_rational_scalar_lp_certs_t3_n13_32.json.gz")
 
     print("\n=== Step 2/4: 3-Copy SU(2)+PPT LDL^T certificates (n = 33, 34) ===", flush=True)
-    verify_3copy_cert(CERT_DIR / "exact_ldlt_cert_n33_t3.json.gz")
-    verify_3copy_cert(CERT_DIR / "exact_ldlt_cert_n34_t3.json.gz")
+    verify_3copy_cert(CERT_DIR / "exact_ldlt_cert_n33_t3.json.gz", expected_n=33, expected_t=3, expected_K=2)
+    verify_3copy_cert(CERT_DIR / "exact_ldlt_cert_n34_t3.json.gz", expected_n=34, expected_t=3, expected_K=2)
 
     print("\n=== Step 3/4: Existence & Pauli Q-span certificates (n = 37) ===", flush=True)
     verify_banach_krawczyk_cert(CERT_DIR / "exact_rational_cert_n37_t3_compact.json.gz")
@@ -78,9 +111,11 @@ def main():
     c36 = CERT_DIR / "exact_rational_4copy_cert_n36_t3.json.gz"
 
     if args.fast:
-        verify_exact_rational_4copy_cert(c18, check_pi_idempotent=True)
-        _check_4copy_cert_integrity(c35, 35)
-        _check_4copy_cert_integrity(c36, 36)
+        verify_exact_rational_4copy_cert(
+            c18, check_pi_idempotent=True, expected_n=18, expected_t=2, expected_L_cap=8
+        )
+        _check_4copy_cert_integrity(c35, 35, 3, 12)
+        _check_4copy_cert_integrity(c36, 36, 3, 12)
         print(
             f"\n[FAST VERIFICATION COMPLETE in {time.time() - t0:.2f}s] "
             f"Run without --fast (or with --parallel) to replay full n=35 and n=36 exact 4-copy proofs.",
@@ -88,7 +123,10 @@ def main():
         )
     elif args.parallel:
         with concurrent.futures.ProcessPoolExecutor(max_workers=2) as pool:
-            futs = [pool.submit(_verify_4copy_worker, str(c35)), pool.submit(_verify_4copy_worker, str(c36))]
+            futs = [
+                pool.submit(_verify_4copy_worker, str(c35), 35, 3, 12),
+                pool.submit(_verify_4copy_worker, str(c36), 36, 3, 12),
+            ]
             for fut in futs:
                 fut.result()
         print(
@@ -97,8 +135,12 @@ def main():
             flush=True,
         )
     else:
-        verify_exact_rational_4copy_cert(c35, check_pi_idempotent=True)
-        verify_exact_rational_4copy_cert(c36, check_pi_idempotent=True)
+        verify_exact_rational_4copy_cert(
+            c35, check_pi_idempotent=True, expected_n=35, expected_t=3, expected_L_cap=12
+        )
+        verify_exact_rational_4copy_cert(
+            c36, check_pi_idempotent=True, expected_n=36, expected_t=3, expected_L_cap=12
+        )
         print(
             f"\n[FULL VERIFICATION COMPLETE in {time.time() - t0:.2f}s] "
             f"All exact rational certificates for n = 13..37 passed with zero floats.",

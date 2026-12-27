@@ -25,6 +25,11 @@ from fractions import Fraction
 from pathlib import Path
 
 
+def _require(cond: bool, msg: str) -> None:
+    if not cond:
+        raise ValueError(msg)
+
+
 def pauli_dicke_matrix_element(n: int, wx: int, wy: int, wz: int, u: int, v: int):
     """
     Exact computational-basis matrix element:
@@ -106,7 +111,7 @@ def verify_pauli_q_span(n: int = 37, t: int = 3) -> int:
                 fac = row[pcol]
                 row = [row[c] - fac * brow[c] for c in range(len(row))]
         pcol = next((c for c, val in enumerate(row) if val != 0), None)
-        assert pcol is not None, f"PR form {lbl} linearly dependent"
+        _require(pcol is not None, f"PR form {lbl} linearly dependent")
         inv = Fraction(1) / row[pcol]
         basis.append((pcol, [val * inv for val in row]))
 
@@ -137,8 +142,8 @@ def verify_pauli_q_span(n: int = 37, t: int = 3) -> int:
                         if c01 != 0:
                             mat_off[k1][k2] += c01
                             mat_off[k2][k1] += c01
-                assert in_span(mat_diag), f"Failed Q-span for <c0|P|c0>-<c1|P|c1> at {(wx, wy, wz)}"
-                assert in_span(mat_off), f"Failed Q-span for <c0|P|c1> at {(wx, wy, wz)}"
+                _require(in_span(mat_diag), f"Failed Q-span for <c0|P|c0>-<c1|P|c1> at {(wx, wy, wz)}")
+                _require(in_span(mat_off), f"Failed Q-span for <c0|P|c1> at {(wx, wy, wz)}")
 
     return n_classes
 
@@ -151,7 +156,7 @@ def verify_banach_krawczyk_cert(cert_path: Path) -> None:
         cert = json.loads(cert_path.read_text(encoding="utf-8"))
 
     n, t, m = cert["n"], cert["t"], cert["m"]
-    assert (n, t, m) == (37, 3, 19)
+    _require((n, t, m) == (37, 3, 19), f"Unexpected certificate parameters {(n, t, m)}")
     d_err = 2 * t
     p_shifts = cert["p_shifts"]
     z0 = [Fraction(v, 1 << cert["z0_bits"]) for v in cert["z0_ints"]]
@@ -200,7 +205,7 @@ def verify_banach_krawczyk_cert(cert_path: Path) -> None:
                 A_exact.append(mat)
                 rhs_exact.append(Fraction(0))
 
-    assert len(A_exact) == m
+    _require(len(A_exact) == m, f"Expected {m} equations, got {len(A_exact)}")
 
     F0 = []
     J0 = []
@@ -238,11 +243,11 @@ def verify_banach_krawczyk_cert(cert_path: Path) -> None:
         if rad_i > krawczyk_rad_max:
             krawczyk_rad_max = rad_i
 
-    assert delta < 1, f"delta >= 1: {delta}"
-    assert eta + delta * r + K2 * r * r < r, "Banach self-map inequality failed"
-    assert delta + 2 * K2 * r < 1, "Banach contraction inequality failed"
-    assert krawczyk_inf < 1, "Krawczyk contraction inequality failed"
-    assert krawczyk_rad_max < r, "Krawczyk enclosure inequality failed"
+    _require(delta < 1, f"delta >= 1: {delta}")
+    _require(eta + delta * r + K2 * r * r < r, "Banach self-map inequality failed")
+    _require(delta + 2 * K2 * r < 1, "Banach contraction inequality failed")
+    _require(krawczyk_inf < 1, "Krawczyk contraction inequality failed")
+    _require(krawczyk_rad_max < r, "Krawczyk enclosure inequality failed")
     print(
         f"[PASS] Banach/Krawczyk ({cert_path.name}, {cert['z0_bits']}/{cert['C_bits']}-bit): "
         f"all 5 exact rational inequalities verified.",

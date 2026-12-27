@@ -21,8 +21,13 @@ jobs:
       - name: Verify SHA-256 checksums
         run: sha256sum -c SHA256SUMS.txt
 
-      - name: Verify all exact rational certificates (n = 13..37, pure Python stdlib)
-        run: PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify_all.py --parallel
+      - name: Run 4-copy negative regression suite under -I and -O
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 -I scripts/test_4copy_negative_regressions.py
+          PYTHONDONTWRITEBYTECODE=1 python3 -O scripts/test_4copy_negative_regressions.py
+
+      - name: Verify all exact rational certificates (n = 13..37, pure Python stdlib, -I -O)
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -I -O scripts/verify_all.py --parallel
 
   verify-lean4:
     runs-on: ubuntu-latest
